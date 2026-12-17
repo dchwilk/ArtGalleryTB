@@ -35,7 +35,7 @@ Once TizenBrew is running:
 
 TizenBrew loads GitHub modules through jsDelivr, which caches the files. A new version can therefore take a while to show up, and restarting the TV doesn't clear that cache.
 
-If you want a specific release, add the module with its tag, for example `dchwilk/ArtGalleryTB@v0.5.1`. The tag has to exist in this repository. An exact commit ID works as well. The version you are running is shown in the menu bar. After changing the module, close TizenBrew and start it again.
+If you want a specific release, add the module with its tag, for example `dchwilk/ArtGalleryTB@v0.5.2`. The tag has to exist in this repository. An exact commit ID works as well. The version you are running is shown in the menu bar. After changing the module, close TizenBrew and start it again.
 
 ## Choosing artwork
 

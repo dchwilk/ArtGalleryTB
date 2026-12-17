@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://api.nga.gov" crossorigin>
   <link rel="preconnect" href="https://data.rijksmuseum.nl" crossorigin>
   <link rel="preconnect" href="https://iiif.micr.io">
-  <link rel="stylesheet" type="text/css" href="styles.css?v=0-5-1">
+  <link rel="stylesheet" type="text/css" href="styles.css?v=0-5-2">
 </head>
 <body>
   <div id="loadingInfo" class="is-loading" role="status" aria-live="polite">
@@ -141,10 +141,10 @@
         <div class="menu-section" id="settings">
           <h3>🔧 <span data-i18n="settings.heading">Einstellungen</span></h3>
           <div class="menu-item">
-            <label><input type="checkbox" id="brightnessEnabled"> <span data-i18n="settings.brightnessEnable">Helligkeit von Bild und Passepartout anpassen</span></label>
+            <label><input type="checkbox" id="brightnessEnabled" checked> <span data-i18n="settings.brightnessEnable">Helligkeit von Bild und Passepartout anpassen</span></label>
             <label class="brightness-control" for="brightnessSlider">
-              <span data-i18n="settings.brightness">Helligkeit:</span> <span id="brightnessLabel">100 %</span>
-              <input id="brightnessSlider" type="range" min="20" max="100" step="5" value="100" disabled>
+              <span data-i18n="settings.brightness">Helligkeit:</span> <span id="brightnessLabel">75 %</span>
+              <input id="brightnessSlider" type="range" min="20" max="100" step="5" value="75">
             </label>
             <small data-i18n="settings.brightnessNote">Links / Rechts zum Anpassen. Dimmt die Darstellung, nicht die TV-Hintergrundbeleuchtung.</small>
           </div>
@@ -158,6 +158,7 @@
           <div class="menu-item">
             <label><span data-i18n="settings.matColor">Passepartout-Farbe:</span> <span id="colorLabel">Eierschale</span></label>
             <button id="matColorButton" onclick="changeMatColor()" data-i18n="settings.matColorButton">Andere Passepartout-Farbe</button>
+            <label><input type="checkbox" id="randomMatColor"> <span data-i18n="settings.randomMatColor">Bei jedem Bild eine zufällige Farbe wählen</span></label>
           </div>
           <div class="menu-item">
             <label><span data-i18n="settings.frameStyle">Passepartout-Stil:</span> <span id="styleLabel">Klassisch</span></label>
@@ -219,35 +220,35 @@
   </div>
 
   <!-- Classic scripts run in order. Start only after every feature is loaded. -->
-  <script src="dom.js?v=0-5-1"></script>
-  <script src="i18n.js?v=0-5-1"></script>
-  <script src="checkboxes.js?v=0-5-1"></script>
-  <script src="passepartout.js?v=0-5-1"></script>
-  <script src="settings.js?v=0-5-1"></script>
-  <script src="loading.js?v=0-5-1"></script>
-  <script src="filters.js?v=0-5-1"></script>
-  <script src="random.js?v=0-5-1"></script>
-  <script src="apis.js?v=0-5-1"></script>
-  <script src="museums/common.js?v=0-5-1"></script>
-  <script src="museums/aic.js?v=0-5-1"></script>
-  <script src="museums/met.js?v=0-5-1"></script>
-  <script src="museums/getty.js?v=0-5-1"></script>
-  <script src="museums/rijks.js?v=0-5-1"></script>
-  <script src="museums/nga.js?v=0-5-1"></script>
-  <script src="museums/museumdigital.js?v=0-5-1"></script>
-  <script src="museums/commons.js?v=0-5-1"></script>
-  <script src="museums/mia.js?v=0-5-1"></script>
-  <script src="museums/princeton.js?v=0-5-1"></script>
+  <script src="dom.js?v=0-5-2"></script>
+  <script src="i18n.js?v=0-5-2"></script>
+  <script src="checkboxes.js?v=0-5-2"></script>
+  <script src="passepartout.js?v=0-5-2"></script>
+  <script src="settings.js?v=0-5-2"></script>
+  <script src="loading.js?v=0-5-2"></script>
+  <script src="filters.js?v=0-5-2"></script>
+  <script src="random.js?v=0-5-2"></script>
+  <script src="apis.js?v=0-5-2"></script>
+  <script src="museums/common.js?v=0-5-2"></script>
+  <script src="museums/aic.js?v=0-5-2"></script>
+  <script src="museums/met.js?v=0-5-2"></script>
+  <script src="museums/getty.js?v=0-5-2"></script>
+  <script src="museums/rijks.js?v=0-5-2"></script>
+  <script src="museums/nga.js?v=0-5-2"></script>
+  <script src="museums/museumdigital.js?v=0-5-2"></script>
+  <script src="museums/commons.js?v=0-5-2"></script>
+  <script src="museums/mia.js?v=0-5-2"></script>
+  <script src="museums/princeton.js?v=0-5-2"></script>
   <!-- Disabled sources (see the museum list above):
-  <script src="museums/cleveland.js?v=0-5-1"></script>
-  <script src="museums/smk.js?v=0-5-1"></script>
-  <script src="museums/karlsruhe.js?v=0-5-1"></script>
+  <script src="museums/cleveland.js?v=0-5-2"></script>
+  <script src="museums/smk.js?v=0-5-2"></script>
+  <script src="museums/karlsruhe.js?v=0-5-2"></script>
   -->
-  <script src="script.js?v=0-5-1"></script>
-  <script src="actions.js?v=0-5-1"></script>
-  <script src="menu.js?v=0-5-1"></script>
-  <script src="navi.js?v=0-5-1"></script>
-  <script src="touch.js?v=0-5-1"></script>
-  <script src="app.js?v=0-5-1"></script>
+  <script src="script.js?v=0-5-2"></script>
+  <script src="actions.js?v=0-5-2"></script>
+  <script src="menu.js?v=0-5-2"></script>
+  <script src="navi.js?v=0-5-2"></script>
+  <script src="touch.js?v=0-5-2"></script>
+  <script src="app.js?v=0-5-2"></script>
 </body>
 </html>

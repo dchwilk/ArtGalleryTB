@@ -17,6 +17,18 @@ function updatePassepartoutStyle() {
   document.getElementById('styleLabel').textContent = t('style.' + style);
 }
 
+// Option "random mat color for every picture": any color except the current one.
+function randomMatColorEnabled() {
+  const input = document.getElementById('randomMatColor');
+  return !!(input && input.checked);
+}
+
+function pickRandomMatColor() {
+  const choices = matColors.map((color, index) => index).filter(index => index !== colorIndex);
+  colorIndex = choices[Math.floor(Math.random() * choices.length)];
+  setPassepartout(colorIndex);
+}
+
 function setPassepartout(index) {
   const color = matColors[index];
   passepartout.style.background = color;

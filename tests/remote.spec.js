@@ -111,7 +111,10 @@ test('every tab and the save buttons are reachable using only the D-pad', async 
   await remote(page, 13);
   await expect(page.locator('[data-checkbox-id="brightnessEnabled"]')).toBeFocused();
   await remote(page, 40);
-  await expect(page.locator('#slowerButton')).toBeFocused();
+  await expect(page.locator('#brightnessSlider')).toBeFocused();
+  await remote(page, 40);
+  // The slider is wide; the closest control below it is the right-hand button.
+  await expect(page.locator('#fasterButton')).toBeFocused();
   const apply = page.getByRole('button', { name: /Neue Auswahl laden/ });
   for (let i = 0; i < 16 && !(await apply.evaluate(e => e === document.activeElement)); i++) await remote(page, 40);
   await expect(page.getByRole('button', { name: /Neue Auswahl laden/ })).toBeFocused();
@@ -197,7 +200,7 @@ test('side-by-side playback controls follow Left/Right', async ({ page }) => {
   await remote(page, 37);
   await expect(page.locator('#slowerButton')).toBeFocused();
   await remote(page, 38);
-  await expect(page.locator('[data-checkbox-id="brightnessEnabled"]')).toBeFocused();
+  await expect(page.locator('#brightnessSlider')).toBeFocused();
 });
 
 test('red opens and closes the menu', async ({ page }) => {

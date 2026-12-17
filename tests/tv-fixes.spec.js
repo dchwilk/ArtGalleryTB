@@ -114,10 +114,15 @@ test('borderless fill covers the viewport and persists, while the original white
 
 test('version display, module entry point and all asset URLs agree',async({page})=>{
   await expect(page.locator('#appVersion')).toHaveText('ArtGalleryTB '+pkg.version);
+  // A hotfix keeps the version and adds a number to the cache key of the
+  // changed files (0-5-1-1); the entry point always carries the newest key.
   const cacheVersion=pkg.version.replace(/\./g,'-');
-  expect(pkg.appPath).toBe('app/index.html?v='+cacheVersion);
+  const cacheKey=new RegExp('\\?v='+cacheVersion+'(-\\d+)?$');
+  expect(pkg.appPath).toMatch(new RegExp('^app/index\\.html'+cacheKey.source));
   const urls=await page.locator('script[src],link[rel=stylesheet]').evaluateAll(elements=>elements.map(e=>e.getAttribute('src')||e.getAttribute('href')));
-  expect(urls.every(url=>url.endsWith('?v='+cacheVersion))).toBe(true);
+  expect(urls.every(url=>cacheKey.test(url))).toBe(true);
+  const hotfix=key=>Number((key.match(cacheKey)||[])[1]?.slice(1)||0);
+  expect(Math.max(...urls.map(hotfix))).toBe(hotfix(pkg.appPath));
   // TizenBrew extracts the suffix before stripping query arguments. A dotted
   // version in the URL would make its proxy serve these files as type "1".
   expect([pkg.appPath,...urls].every(url=>['html','js','css'].includes(url.split('.').pop().split('?')[0]))).toBe(true);

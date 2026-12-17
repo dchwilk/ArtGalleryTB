@@ -113,10 +113,12 @@ test('brightness dims image, frame and mat together and supports remote arrows',
   for (let i = 0; i < 5; i++) await page.keyboard.press(step);
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-checkbox-id="brightnessEnabled"]')).toBeFocused();
-  await page.keyboard.press('Enter');
+  // Since 0.5.2 dimming is on by default at 75 %.
+  await expect(page.locator('#brightnessEnabled')).toBeChecked();
+  await expect(page.locator('#brightnessLabel')).toHaveText('75 %');
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#brightnessSlider')).toBeFocused();
-  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#brightnessLabel')).toHaveText('60 %');
   await expect(page.locator('#frame')).toHaveCSS('filter', 'brightness(0.6)');
   await expect(page.locator('#frame')).toHaveCSS('background-color', 'rgb(227, 224, 211)');

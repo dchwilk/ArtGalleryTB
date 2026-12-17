@@ -34,17 +34,93 @@ COMMONS_COLLECTIONS.forEach(collection => {
   COLLECTION_LOADERS[collection.source] = () => loader;
 });
 
-function nextArtwork() {
-  if (!randomizedOrder.length || isLoadingArtworks) return;
-  currentIndex++;
-  if (currentIndex >= randomizedOrder.length) createRandomizedOrder();
+// Works that were actually on screen, oldest first. The random order is
+// reshuffled whenever a museum delivers more works, so "back" must not rely on it.
+const HISTORY_LIMIT = 100;
+let viewHistory = [];
+let historyPos = -1;      // entry currently on screen
+let historyTarget = null; // entry being loaded by back/forward, otherwise null
+
+function rememberView(index) {
+  historyTarget = null;
+  if (viewHistory[historyPos] === index) return;
+  viewHistory = viewHistory.slice(0, historyPos + 1);
+  viewHistory.push(index);
+  if (viewHistory.length > HISTORY_LIMIT) viewHistory = viewHistory.slice(-HISTORY_LIMIT);
+  historyPos = viewHistory.length - 1;
+}
+
+function resetViewHistory() {
+  viewHistory = [];
+  historyPos = -1;
+  historyTarget = null;
+}
+
+// Keeps the history after the works were filtered again (indexes change).
+function remapViewHistory(previousWorks) {
+  const keyOf = work => work && work.source + ':' + work.id;
+  const positions = new Map(artworks.map((work, index) => [keyOf(work), index]));
+  const shown = viewHistory[historyPos];
+  viewHistory = viewHistory.map(index => positions.get(keyOf(previousWorks[index]))).filter(index => index !== undefined);
+  historyPos = viewHistory.lastIndexOf(positions.get(keyOf(previousWorks[shown])));
+  if (historyPos < 0) historyPos = viewHistory.length - 1;
+  historyTarget = null;
+}
+
+function showHistoryEntry(position, step) {
+  const index = viewHistory[position];
+  const work = artworks[index];
+  historyTarget = position;
+  loadArtworkImage(work, index, step, () => {
+    historyPos = position;
+    historyTarget = null;
+    renderArtworkInfo(work);
+  }, () => stepHistory(position, step));
+}
+
+// Moves through the history; returns false when there is no entry that way.
+function stepHistory(from, step) {
+  let position = from + step;
+  while (position >= 0 && position < viewHistory.length
+    && (failedImages.has(viewHistory[position]) || !artworks[viewHistory[position]])) position += step;
+  if (position < 0 || position >= viewHistory.length) {
+    historyTarget = null;
+    if (step > 0) { advanceRandomOrder(); return true; }
+    // Nothing older: stay on the picture that is on screen.
+    if (pendingJob) cancelImageLoad();
+    if (hasDisplayedArtwork) { hideLoading(); startSlideshow(); }
+    return false;
+  }
+  showHistoryEntry(position, step);
+  return true;
+}
+
+function advanceRandomOrder() {
+  if (currentIndex + 1 >= randomizedOrder.length) createRandomizedOrder();
+  else currentIndex++;
   showArtwork(1);
 }
 
-function previousArtwork() {
+function nextArtwork() {
   if (!randomizedOrder.length || isLoadingArtworks) return;
-  currentIndex = (currentIndex - 1 + randomizedOrder.length) % randomizedOrder.length;
-  showArtwork(-1);
+  // After going back, first return through the pictures already seen.
+  const from = historyTarget !== null ? historyTarget : historyPos;
+  if (from >= 0 && from < viewHistory.length - 1) stepHistory(from, 1);
+  else advanceRandomOrder();
+}
+
+function previousArtwork() {
+  if (!randomizedOrder.length || isLoadingArtworks || !hasDisplayedArtwork) return;
+  if (historyTarget === null && pendingJob) {
+    // A new picture is still loading: back means the one on screen.
+    cancelImageLoad();
+    const shown = randomizedOrder.lastIndexOf(viewHistory[historyPos], currentIndex);
+    if (shown >= 0) currentIndex = shown;
+    hideLoading();
+    startSlideshow();
+    return;
+  }
+  stepHistory(historyTarget !== null ? historyTarget : historyPos, -1);
 }
 
 function describeError(error) {
@@ -85,6 +161,7 @@ async function loadAllArtworks() {
   artworks = [];
   randomizedOrder = [];
   currentIndex = 0;
+  resetViewHistory();
   frame.style.display = 'none';
   const sources = getSelectedSources().filter(source => COLLECTION_LOADERS[source]);
   sources.forEach(source => { sourceStatus[source] = { state: 'loading', count: 0, error: '' }; });
@@ -150,6 +227,7 @@ async function loadAllArtworks() {
 
 function showArtwork(direction = 1) {
   if (isLoadingArtworks || !artworks.length || !randomizedOrder.length) return;
+  historyTarget = null;
   let attempts = 0;
   while (attempts < randomizedOrder.length && failedImages.has(randomizedOrder[currentIndex])) {
     currentIndex = (currentIndex + direction + randomizedOrder.length) % randomizedOrder.length;
@@ -172,7 +250,10 @@ function showArtwork(direction = 1) {
   const index = randomizedOrder[currentIndex % randomizedOrder.length];
   const work = artworks[index];
   if (!work) { failedImages.add(index); showArtwork(direction); return; }
-  loadArtworkImage(work, index, direction, () => renderArtworkInfo(work));
+  loadArtworkImage(work, index, direction, () => {
+    rememberView(index);
+    renderArtworkInfo(work);
+  });
 }
 
 function escapeHTML(value) {

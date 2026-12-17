@@ -141,7 +141,9 @@ function emptySelectionMessage() {
 
 function filterArtworks(filters = getSelectedFilters()) {
   activeFilters = filters;
+  const previousWorks = artworks;
   artworks = allArtworks.map(normalizeArtwork).filter(work => matchesFilters(work, filters));
+  if (typeof remapViewHistory === 'function') remapViewHistory(previousWorks);
   resetImageLoading();
   createRandomizedOrder();
   document.getElementById('artworkCount').textContent = artworks.length;

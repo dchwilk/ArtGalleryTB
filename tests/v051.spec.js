@@ -247,3 +247,34 @@ test('the museum list offers the new museums with translated group text', async 
   await expect(page.locator('h4.source-group')).toHaveText('A través de Wikimedia Commons');
   expect(await page.evaluate(() => availableSources().length)).toBe(23);
 });
+
+test('back shows the pictures seen before, also after the order was reshuffled', async ({ page }) => {
+  await page.route('https://api.artic.edu/**', route => route.fulfill({ json: { data: [1, 2, 3, 4, 5, 6, 7, 8].map(id => aicWork(id, 'Work ' + id)) } }));
+  await page.goto(url());
+  const art = page.locator('#art');
+  await expect(page.locator('#loadingInfo')).toBeHidden();
+  const shown = [await art.getAttribute('src')];
+  // Nothing older yet: back keeps the first picture.
+  await page.keyboard.press('ArrowLeft');
+  await expect(art).toHaveAttribute('src', shown[0]);
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('ArrowRight');
+    await expect(art).not.toHaveAttribute('src', shown[shown.length - 1]);
+    shown.push(await art.getAttribute('src'));
+  }
+  // New works from a museum reshuffle the upcoming order.
+  await page.evaluate(() => { const current = randomizedOrder[currentIndex]; randomizedOrder = [current, ...buildRandomizedOrder(current).filter(i => i !== current)]; currentIndex = 0; });
+  for (let i = shown.length - 2; i >= 0; i--) {
+    await page.keyboard.press('ArrowLeft');
+    await expect(art).toHaveAttribute('src', shown[i]);
+  }
+  // Forward again walks through the same pictures before new ones follow.
+  for (let i = 1; i < shown.length; i++) {
+    await page.keyboard.press('ArrowRight');
+    await expect(art).toHaveAttribute('src', shown[i]);
+  }
+  await page.keyboard.press('ArrowRight');
+  await expect(art).not.toHaveAttribute('src', shown[shown.length - 1]);
+  await page.keyboard.press('ArrowLeft');
+  await expect(art).toHaveAttribute('src', shown[shown.length - 1]);
+});

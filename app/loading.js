@@ -138,7 +138,7 @@ function schedulePreload() {
   }, 300);
 }
 
-function loadArtworkImage(work, index, direction, onReady) {
+function loadArtworkImage(work, index, direction, onReady, onFail = () => showArtwork(direction)) {
   const reuse = preloaded?.index === index;
   const job = reuse ? preloaded.job : requestArtworkImage(work, hasDisplayedArtwork ? IMAGE_LOAD_TIMEOUT : FIRST_IMAGE_TIMEOUT);
   if (reuse) preloaded = null;
@@ -157,7 +157,7 @@ function loadArtworkImage(work, index, direction, onReady) {
     pendingJob = null;
     if (!ok || !imageMatchesRequirements(job.image, work)) {
       failedImages.add(index);
-      showArtwork(direction);
+      onFail();
       return;
     }
     try {
@@ -169,6 +169,8 @@ function loadArtworkImage(work, index, direction, onReady) {
       candidate.alt = t('img.alt');
       candidate.setAttribute('data-i18n-alt', 'img.alt');
       candidate.draggable = false;
+      // A new mat color for every picture, applied together with the image swap.
+      if (randomMatColorEnabled() && hasDisplayedArtwork) pickRandomMatColor();
       const current = document.getElementById('art') || img;
       if (current.parentNode) current.parentNode.replaceChild(candidate, current);
       else passepartout.querySelector('.inner-frame').appendChild(candidate);

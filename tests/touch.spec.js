@@ -67,7 +67,8 @@ test('swipes change images, show information and open the menu once',async({page
   await expect(page.locator('#infoBox')).toBeHidden();
   await swipe(page,{x:195,y:200},{x:195,y:350});
   await expect(page.locator('#menuOverlay')).toBeVisible();
-  expect(await page.evaluate(()=>currentIndex)).toBe(0);
+  // Back returned to the first picture seen; the menu swipe did not move on.
+  expect(await page.evaluate(()=>historyPos)).toBe(0);
 });
 
 test('visible menu controls remain tappable and menu swipes scroll instead of changing artwork',async({page})=>{
