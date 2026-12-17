@@ -22,14 +22,14 @@ function reshuffleArtworks() {
   resetImageLoading(false);
   createRandomizedOrder();
   showArtwork();
-  document.getElementById('shuffleStatus').textContent = 'Reihenfolge neu gemischt.';
+  document.getElementById('shuffleStatus').textContent = t('status.shuffled');
 }
 
 function toggleGalleryFullscreen() {
   const target = document.fullscreenElement ? document : document.documentElement;
   const method = document.fullscreenElement ? 'exitFullscreen' : 'requestFullscreen';
   function unavailable() {
-    document.getElementById('shuffleStatus').textContent = 'Vollbild steht hier nicht zur Verfügung.';
+    document.getElementById('shuffleStatus').textContent = t('status.noFullscreen');
   }
   if (typeof target[method] !== 'function') { unavailable(); return; }
   try {

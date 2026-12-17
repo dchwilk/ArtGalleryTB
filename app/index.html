@@ -1,242 +1,216 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Kunst Diashow - Multi-Museum</title>
-  <link rel="stylesheet" type="text/css" href="styles.css?v=0-5-0">
+  <title>ArtGalleryTB</title>
+  <!-- Connect early to the default image and catalogue hosts: the first image appears sooner. -->
+  <link rel="preconnect" href="https://api.nga.gov" crossorigin>
+  <link rel="preconnect" href="https://data.rijksmuseum.nl" crossorigin>
+  <link rel="preconnect" href="https://iiif.micr.io">
+  <link rel="stylesheet" type="text/css" href="styles.css?v=0-5-1">
 </head>
 <body>
   <div id="loadingInfo" class="is-loading" role="status" aria-live="polite">
     <span class="loading-spinner" aria-hidden="true"></span>
-    <span id="loadingText">Lade Kunstwerke...</span>
+    <span id="loadingText">…</span>
   </div>
   <div id="frame" style="display: none;">
     <div class="passepartout" id="passepartout">
       <div class="inner-frame">
-        <img id="art" class="artwork" src="" alt="Kunstwerk" draggable="false">
+        <img id="art" class="artwork" src="" alt="Kunstwerk" data-i18n-alt="img.alt" draggable="false">
       </div>
     </div>
   </div>
-  <div id="infoBox" role="region" aria-label="Bildinformationen"></div>
-  
+  <div id="infoBox" role="region" aria-label="Bildinformationen" data-i18n-aria="info.region"></div>
+
   <div id="menuOverlay">
     <div class="menu-container">
       <div class="menu-sidebar">
         <div class="menu-tabs">
-        <button class="menu-tab active" data-tab="sources">🏛️ Museen</button>
-        <button class="menu-tab" data-tab="types">🎨 Kunstarten</button>
-        <button class="menu-tab" data-tab="periods">📅 Zeitraum</button>
-        <button class="menu-tab" data-tab="departments">🌍 Herkunft</button>
-        <button class="menu-tab" data-tab="properties">⚙️ Eigenschaften</button>
-        <button class="menu-tab" data-tab="settings">🔧 Einstellungen</button>
+        <button class="menu-tab active" data-tab="sources">🏛️ <span data-i18n="tab.sources">Museen</span></button>
+        <button class="menu-tab" data-tab="types">🎨 <span data-i18n="tab.types">Kunstarten</span></button>
+        <button class="menu-tab" data-tab="periods">📅 <span data-i18n="tab.periods">Zeitraum</span></button>
+        <button class="menu-tab" data-tab="departments">🌍 <span data-i18n="tab.departments">Herkunft</span></button>
+        <button class="menu-tab" data-tab="properties">⚙️ <span data-i18n="tab.properties">Eigenschaften</span></button>
+        <button class="menu-tab" data-tab="settings">🔧 <span data-i18n="tab.settings">Einstellungen</span></button>
         </div>
         <div class="sidebar-actions">
-          <button id="applySettingsButton" class="save sidebar-action" onclick="closeMenu()" title="Änderungen übernehmen und Einstellungen schließen">Speichern</button>
-          <button id="closeSettingsButton" class="sidebar-action" onclick="closeMenu()">Zurück</button>
-          <span id="appVersion">ArtGalleryTB – Version wird geladen</span>
+          <button id="applySettingsButton" class="save sidebar-action" onclick="closeMenu()" data-i18n="menu.save" data-i18n-title="menu.saveTitle">Speichern</button>
+          <button id="closeSettingsButton" class="sidebar-action" onclick="closeMenu()" data-i18n="menu.back">Zurück</button>
+          <span id="appVersion">ArtGalleryTB</span>
         </div>
       </div>
-      
+
       <div class="menu-main">
       <div class="menu-content">
         <div class="menu-section active" id="sources">
-          <h3>🏛️ Museen & Sammlungen</h3>
+          <h3>🏛️ <span data-i18n="sources.heading">Museen &amp; Sammlungen</span></h3>
+          <!-- Default selection (first launch): NGA catalogue + Rijksmuseum (DEFAULT_SOURCES in filters.js). -->
           <div class="menu-item">
-            <label>
-              <span class="source-indicator aic"></span>
-              <input type="checkbox" id="sourceAIC" checked> 
-              Art Institute of Chicago
-            </label>
+            <label><span class="source-indicator aic"></span><input type="checkbox" id="sourceAIC"> Art Institute of Chicago</label>
           </div>
           <div class="menu-item">
-            <label>
-              <span class="source-indicator met"></span>
-              <input type="checkbox" id="sourceMET" > 
-              Metropolitan Museum New York
-            </label>
+            <label><span class="source-indicator met"></span><input type="checkbox" id="sourceMET"> <span data-i18n="sources.met">Metropolitan Museum New York</span></label>
           </div>
           <div class="menu-item">
-            <label>
-              <span class="source-indicator cleveland"></span>
-              <input type="checkbox" id="sourceCleveland" > 
-              Cleveland Museum of Art
-            </label>
-          </div>
-          <div class="menu-item">
-            <label>
-              <span class="source-indicator rijks"></span>
-              <input type="checkbox" id="sourceRijks"> 
-              Rijksmuseum Amsterdam
-            </label>
-          </div>
-          <div class="menu-item">
-            <label><span class="source-indicator smk"></span><input type="checkbox" id="sourceSMK" checked> SMK – Statens Museum for Kunst</label>
+            <label><span class="source-indicator rijks"></span><input type="checkbox" id="sourceRijks" checked> Rijksmuseum Amsterdam</label>
           </div>
           <div class="menu-item">
             <label><span class="source-indicator getty"></span><input type="checkbox" id="sourceGetty"> J. Paul Getty Museum</label>
           </div>
           <div class="menu-item">
+            <label><span class="source-indicator nga"></span><input type="checkbox" id="sourceNGA" checked> National Gallery of Art, Washington</label>
+            <small data-i18n="sources.ngaNote">Frei nutzbare Hauptabbildungen aus dem Open-Access-Bestand.</small>
+          </div>
+          <div class="menu-item">
+            <label><span class="source-indicator museumdigital"></span><input type="checkbox" id="sourceMuseumDigital"> <span data-i18n="sources.museumDigital">museum-digital – deutsche Museen</span></label>
+            <small data-i18n="sources.mdNote">Gemeinfreie Hauptabbildungen aus verschiedenen deutschen Sammlungen.</small>
+          </div>
+          <div class="menu-item">
+            <label><span class="source-indicator mia"></span><input type="checkbox" id="sourceMia"> Minneapolis Institute of Art</label>
+            <small data-i18n="sources.miaNote">Bilder nur in mittlerer Auflösung (800 Pixel).</small>
+          </div>
+          <div class="menu-item">
+            <label><span class="source-indicator princeton"></span><input type="checkbox" id="sourcePrinceton"> Princeton University Art Museum</label>
+          </div>
+          <!-- Museums via Wikimedia Commons follow here, created by museums/commons.js. -->
+          <!-- Disabled in 0.5.1 – the services no longer work for this app (checked 17.12.2026):
+               Cleveland Museum of Art: the API no longer sends CORS headers, browsers block every request.
+               SMK – Statens Museum for Kunst: api.smk.dk does not answer (connection timeout).
+               Staatliche Kunsthalle Karlsruhe: the search returns 0 records for every query.
+               To re-enable, restore the menu item and the script tag below.
+          <div class="menu-item">
+            <label><span class="source-indicator cleveland"></span><input type="checkbox" id="sourceCleveland"> Cleveland Museum of Art</label>
+          </div>
+          <div class="menu-item">
+            <label><span class="source-indicator smk"></span><input type="checkbox" id="sourceSMK"> SMK – Statens Museum for Kunst</label>
+          </div>
+          <div class="menu-item">
             <label><span class="source-indicator karlsruhe"></span><input type="checkbox" id="sourceKarlsruhe"> Staatliche Kunsthalle Karlsruhe</label>
           </div>
-          <div class="menu-item">
-            <label><span class="source-indicator nga"></span><input type="checkbox" id="sourceNGA"> National Gallery of Art, Washington</label>
-            <small>Frei nutzbare Hauptabbildungen aus dem Open-Access-Bestand.</small>
-          </div>
-          <div class="menu-item">
-            <label><span class="source-indicator museumdigital"></span><input type="checkbox" id="sourceMuseumDigital"> museum-digital – deutsche Museen</label>
-            <small>Gemeinfreie Hauptabbildungen aus verschiedenen deutschen Sammlungen.</small>
-          </div>
+          -->
         </div>
-        
+
         <div class="menu-section" id="types">
-          <h3>🎨 Kunstarten</h3>
-          <div class="menu-item">
-            <label><input type="checkbox" id="sourcePaintings" checked> Gemälde</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="sourcePhotographs"> Fotografien</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="sourceSculpture"> Skulpturen</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="sourceDrawings"> Zeichnungen</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="sourcePrints"> Druckgrafik</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="sourceDecorative"> Kunsthandwerk</label>
-          </div>
+          <h3>🎨 <span data-i18n="types.heading">Kunstarten</span></h3>
+          <div class="menu-item"><label><input type="checkbox" id="sourcePaintings" checked> <span data-i18n="type.painting">Gemälde</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="sourcePhotographs"> <span data-i18n="type.photograph">Fotografien</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="sourceSculpture"> <span data-i18n="type.sculpture">Skulpturen</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="sourceDrawings"> <span data-i18n="type.drawing">Zeichnungen</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="sourcePrints"> <span data-i18n="type.print">Druckgrafik</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="sourceDecorative"> <span data-i18n="type.decorative">Kunsthandwerk</span></label></div>
         </div>
-        
+
         <div class="menu-section" id="periods">
-          <h3>📅 Zeitraum</h3>
-          <div class="menu-item">
-            <label><input type="checkbox" id="periodAncient"> Vor 500</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="periodMedieval"> 500–1399</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="periodRenaissance"> 1400–1599</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="periodBaroque"> 1600–1749</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="periodModern"> 1750–1949</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="periodContemporary"> Ab 1950</label>
-          </div>
+          <h3>📅 <span data-i18n="periods.heading">Zeitraum</span></h3>
+          <div class="menu-item"><label><input type="checkbox" id="periodAncient"> <span data-i18n="period.ancient">Vor 500</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="periodMedieval"> 500–1399</label></div>
+          <div class="menu-item"><label><input type="checkbox" id="periodRenaissance"> 1400–1599</label></div>
+          <div class="menu-item"><label><input type="checkbox" id="periodBaroque"> 1600–1749</label></div>
+          <div class="menu-item"><label><input type="checkbox" id="periodModern"> 1750–1949</label></div>
+          <div class="menu-item"><label><input type="checkbox" id="periodContemporary"> <span data-i18n="period.contemporary">Ab 1950</span></label></div>
         </div>
-        
+
         <div class="menu-section" id="departments">
-          <h3>🌍 Herkunft & Kultur</h3>
-          <div class="menu-item">
-            <label><input type="checkbox" id="deptEuropean"> Europäische Kunst</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="deptAmerican"> Amerikanische Kunst</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="deptAsian"> Asiatische Kunst</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="deptAfrican"> Afrikanische Kunst</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="deptOceanian"> Ozeanische Kunst</label>
-          </div>
+          <h3>🌍 <span data-i18n="departments.heading">Herkunft &amp; Kultur</span></h3>
+          <div class="menu-item"><label><input type="checkbox" id="deptEuropean"> <span data-i18n="dept.european">Europäische Kunst</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="deptAmerican"> <span data-i18n="dept.american">Amerikanische Kunst</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="deptAsian"> <span data-i18n="dept.asian">Asiatische Kunst</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="deptAfrican"> <span data-i18n="dept.african">Afrikanische Kunst</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="deptOceanian"> <span data-i18n="dept.oceanian">Ozeanische Kunst</span></label></div>
         </div>
-        
+
         <div class="menu-section" id="properties">
-          <h3>⚙️ Eigenschaften</h3>
-          <p>Mehrere Werte einer Gruppe gelten als ODER. Verschiedene Gruppen gelten gemeinsam. Ohne Auswahl schränkt eine Gruppe nicht ein.</p>
+          <h3>⚙️ <span data-i18n="props.heading">Eigenschaften</span></h3>
+          <p data-i18n="props.intro">Mehrere Werte einer Gruppe gelten als ODER. Verschiedene Gruppen gelten gemeinsam. Ohne Auswahl schränkt eine Gruppe nicht ein.</p>
+          <div class="menu-item"><label><input type="checkbox" id="onlyPublicDomain" checked> <span data-i18n="props.publicDomain">Nur gemeinfrei</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="onlyHighRes"> <span data-i18n="props.highRes">Mindestens 1600 Pixel an der langen Bildkante</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="onlyWithImages" checked> <span data-i18n="props.withImages">Nur mit Bildern</span></label></div>
+          <div class="menu-item"><label><input type="checkbox" id="onlyLandscape"> <span data-i18n="props.landscape">Nur Querformat (breiter als hoch)</span></label></div>
           <div class="menu-item">
-            <label><input type="checkbox" id="onlyPublicDomain" checked> Nur gemeinfrei</label>
+            <label><input type="checkbox" id="nearScreenRatio"> <span data-i18n="props.screenRatio">Ungefähr TV-Format (Seitenverhältnis 1,5–2,05)</span></label>
+            <small data-i18n="props.screenRatioNote">Engere Auswahl als Querformat; das Bild wird durch diesen Filter nicht zugeschnitten.</small>
           </div>
           <div class="menu-item">
-            <label><input type="checkbox" id="onlyHighRes"> Mindestens 1600 Pixel an der langen Bildkante</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="onlyWithImages" checked> Nur mit Bildern</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="onlyLandscape"> Nur Querformat (breiter als hoch)</label>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="nearScreenRatio"> Ungefähr TV-Format (Seitenverhältnis 1,5–2,05)</label>
-            <small>Engere Auswahl als Querformat; das Bild wird durch diesen Filter nicht zugeschnitten.</small>
-          </div>
-          <div class="menu-item">
-            <label><input type="checkbox" id="includeUnknownMetadata"> Werke mit unbekannter Kunstart, Herkunft oder Datierung einschließen</label>
-            <small>Gilt für diese drei Filtergruppen. Bildrechte und Bildqualität werden weiterhin geprüft.</small>
+            <label><input type="checkbox" id="includeUnknownMetadata"> <span data-i18n="props.unknown">Werke mit unbekannter Kunstart, Herkunft oder Datierung einschließen</span></label>
+            <small data-i18n="props.unknownNote">Gilt für diese drei Filtergruppen. Bildrechte und Bildqualität werden weiterhin geprüft.</small>
           </div>
         </div>
-        
+
         <div class="menu-section" id="settings">
-          <h3>🔧 Einstellungen</h3>
+          <h3>🔧 <span data-i18n="settings.heading">Einstellungen</span></h3>
           <div class="menu-item">
-            <label><input type="checkbox" id="brightnessEnabled"> Helligkeit von Bild und Passepartout anpassen</label>
+            <label><input type="checkbox" id="brightnessEnabled"> <span data-i18n="settings.brightnessEnable">Helligkeit von Bild und Passepartout anpassen</span></label>
             <label class="brightness-control" for="brightnessSlider">
-              Helligkeit: <span id="brightnessLabel">100 %</span>
+              <span data-i18n="settings.brightness">Helligkeit:</span> <span id="brightnessLabel">100 %</span>
               <input id="brightnessSlider" type="range" min="20" max="100" step="5" value="100" disabled>
             </label>
-            <small>Links / Rechts zum Anpassen. Dimmt die Darstellung, nicht die TV-Hintergrundbeleuchtung.</small>
+            <small data-i18n="settings.brightnessNote">Links / Rechts zum Anpassen. Dimmt die Darstellung, nicht die TV-Hintergrundbeleuchtung.</small>
           </div>
           <div class="menu-item">
-            <label>Diashow-Zeit: <span id="timeLabel">30</span> Sekunden</label>
+            <label><span data-i18n="settings.slideTime">Diashow-Zeit:</span> <span id="timeLabel">30</span> <span data-i18n="settings.seconds">Sekunden</span></label>
             <div class="control-buttons">
-              <button id="slowerButton" onclick="changeSlideTime(15)">Langsamer (+15 s)</button>
-              <button id="fasterButton" onclick="changeSlideTime(-15)">Schneller (−15 s)</button>
+              <button id="slowerButton" onclick="changeSlideTime(15)" data-i18n="settings.slower">Langsamer (+15 s)</button>
+              <button id="fasterButton" onclick="changeSlideTime(-15)" data-i18n="settings.faster">Schneller (−15 s)</button>
             </div>
           </div>
           <div class="menu-item">
-            <label>Passepartout-Farbe: <span id="colorLabel">Eierschale</span></label>
-            <button id="matColorButton" onclick="changeMatColor()">Andere Passepartout-Farbe</button>
+            <label><span data-i18n="settings.matColor">Passepartout-Farbe:</span> <span id="colorLabel">Eierschale</span></label>
+            <button id="matColorButton" onclick="changeMatColor()" data-i18n="settings.matColorButton">Andere Passepartout-Farbe</button>
           </div>
           <div class="menu-item">
-            <label>Passepartout-Stil: <span id="styleLabel">Klassisch</span></label>
-            <button id="frameStyleButton" onclick="changeFrameStyle()">Anderer Rahmen</button>
+            <label><span data-i18n="settings.frameStyle">Passepartout-Stil:</span> <span id="styleLabel">Klassisch</span></label>
+            <button id="frameStyleButton" onclick="changeFrameStyle()" data-i18n="settings.frameStyleButton">Anderer Rahmen</button>
           </div>
           <div class="menu-item">
             <div class="control-buttons">
-              <button id="shuffleButton" onclick="reshuffleArtworks()">Neu mischen</button>
-              <button id="infoButton" onclick="toggleInfo()">Bildinformationen ein / aus</button>
-              <button id="fullscreenButton" onclick="toggleGalleryFullscreen()">Vollbild ein / aus</button>
+              <button id="shuffleButton" onclick="reshuffleArtworks()" data-i18n="settings.shuffle">Neu mischen</button>
+              <button id="infoButton" onclick="toggleInfo()" data-i18n="settings.info">Bildinformationen ein / aus</button>
+              <button id="fullscreenButton" onclick="toggleGalleryFullscreen()" data-i18n="settings.fullscreen">Vollbild ein / aus</button>
             </div>
             <div class="control-buttons">
-              <button id="previousButton" onclick="previousArtwork()">Vorheriges Bild</button>
-              <button id="nextButton" onclick="nextArtwork()">Nächstes Bild</button>
+              <button id="previousButton" onclick="previousArtwork()" data-i18n="settings.previous">Vorheriges Bild</button>
+              <button id="nextButton" onclick="nextArtwork()" data-i18n="settings.next">Nächstes Bild</button>
             </div>
             <small id="shuffleStatus" role="status" aria-live="polite"></small>
           </div>
           <div class="menu-item">
-            <label>Geladene Werke: <span id="artworkCount">0</span></label>
+            <label><span data-i18n="settings.loaded">Geladene Werke:</span> <span id="artworkCount">0</span></label>
             <small id="collectionStatus" role="status" aria-live="polite"></small>
           </div>
-          
+
+          <div class="menu-item">
+            <label data-i18n="settings.language">Sprache</label>
+            <div class="control-buttons language-buttons">
+              <button type="button" data-language="auto" onclick="setLanguagePreference('auto')" data-i18n="settings.languageAuto">Automatisch</button>
+              <button type="button" data-language="de" lang="de" onclick="setLanguagePreference('de')">Deutsch</button>
+              <button type="button" data-language="en" lang="en" onclick="setLanguagePreference('en')">English</button>
+              <button type="button" data-language="fr" lang="fr" onclick="setLanguagePreference('fr')">Français</button>
+              <button type="button" data-language="es" lang="es" onclick="setLanguagePreference('es')">Español</button>
+              <button type="button" data-language="it" lang="it" onclick="setLanguagePreference('it')">Italiano</button>
+              <button type="button" data-language="pl" lang="pl" onclick="setLanguagePreference('pl')">Polski</button>
+            </div>
+            <small data-i18n="settings.languageNote">Automatisch übernimmt die Gerätesprache.</small>
+          </div>
           <div class="menu-actions">
-            <button id="reloadCollectionButton" class="save" onclick="applyFiltersAndReload()">Neue Auswahl laden</button>
+            <button id="reloadCollectionButton" class="save" onclick="applyFiltersAndReload()" data-i18n="settings.reload">Neue Auswahl laden</button>
           </div>
           <section class="remote-legend" aria-labelledby="remoteLegendTitle">
-            <h4 id="remoteLegendTitle">Tastenbelegung</h4>
-            <p>Während der Diashow:</p>
+            <h4 id="remoteLegendTitle" data-i18n="legend.title">Tastenbelegung</h4>
+            <p data-i18n="legend.during">Während der Diashow:</p>
             <dl>
-              <div class="legend-row" tabindex="0"><dt>Links / Rechts</dt><dd>Vorheriges / nächstes Bild</dd></div>
-              <div class="legend-row" tabindex="0"><dt>Hoch / Runter</dt><dd>Bildinformationen ein / ausblenden</dd></div>
-              <div class="legend-row" tabindex="0"><dt>OK / Enter</dt><dd>Anderer Rahmen</dd></div>
-              <div class="legend-row" tabindex="0"><dt>Grün / Play / Play-Pause</dt><dd>Andere Passepartout-Farbe</dd></div>
-              <div class="legend-row" tabindex="0"><dt>Gelb / P+ · Blau / P−</dt><dd>Anzeigezeit länger · kürzer (je 15 Sekunden)</dd></div>
-              <div class="legend-row" tabindex="0"><dt>Zurück / Rot</dt><dd>Menü öffnen / schließen</dd></div>
-              <div class="legend-row" tabindex="0"><dt>Hoch länger als 3 Sekunden</dt><dd>Vollbild ein / aus, wenn unterstützt</dd></div>
+              <div class="legend-row" tabindex="0"><dt data-i18n="legend.k1">Links / Rechts</dt><dd data-i18n="legend.v1">Vorheriges / nächstes Bild</dd></div>
+              <div class="legend-row" tabindex="0"><dt data-i18n="legend.k2">Hoch / Runter</dt><dd data-i18n="legend.v2">Bildinformationen ein / ausblenden</dd></div>
+              <div class="legend-row" tabindex="0"><dt data-i18n="legend.k3">OK / Enter</dt><dd data-i18n="legend.v3">Anderer Rahmen</dd></div>
+              <div class="legend-row" tabindex="0"><dt data-i18n="legend.k4">Grün / Play / Play-Pause</dt><dd data-i18n="legend.v4">Andere Passepartout-Farbe</dd></div>
+              <div class="legend-row" tabindex="0"><dt data-i18n="legend.k5">Gelb / P+ · Blau / P−</dt><dd data-i18n="legend.v5">Anzeigezeit länger · kürzer (je 15 Sekunden)</dd></div>
+              <div class="legend-row" tabindex="0"><dt data-i18n="legend.k6">Zurück / Rot</dt><dd data-i18n="legend.v6">Menü öffnen / schließen</dd></div>
+              <div class="legend-row" tabindex="0"><dt data-i18n="legend.k7">Hoch länger als 3 Sekunden</dt><dd data-i18n="legend.v7">Vollbild ein / aus, wenn unterstützt</dd></div>
             </dl>
-            <p tabindex="0">Tastatur: M / Esc = Menü · G / Leertaste = Farbe · D / A = Anzeigezeit länger / kürzer · N = neu mischen.</p>
-            <p tabindex="0">Im Menü: Pfeiltasten bewegen den Fokus, OK aktiviert das markierte Feld. Beim Helligkeitsregler ändern Links / Rechts den Wert; Hoch / Runter verlassen den Regler. „Speichern“ und „Zurück“ in der Menüleiste schließen die Einstellungen und übernehmen Änderungen. Die Zurück-Taste der Fernbedienung macht dasselbe.</p>
-            <p tabindex="0">Touch auf dem Bild: Links / rechts wischen oder die seitlichen Viertel antippen = Bildwechsel. Mitte antippen oder nach unten wischen = Menü. Unteres Viertel antippen oder nach oben wischen = Bildinfos ein / aus. Im Menü kannst du normal tippen und scrollen.</p>
+            <p tabindex="0" data-i18n="legend.keyboard"></p>
+            <p tabindex="0" data-i18n="legend.menu"></p>
+            <p tabindex="0" data-i18n="legend.touch"></p>
           </section>
         </div>
       </div>
@@ -245,29 +219,35 @@
   </div>
 
   <!-- Classic scripts run in order. Start only after every feature is loaded. -->
-  <script src="dom.js?v=0-5-0"></script>
-  <script src="checkboxes.js?v=0-5-0"></script>
-  <script src="passepartout.js?v=0-5-0"></script>
-  <script src="settings.js?v=0-5-0"></script>
-  <script src="loading.js?v=0-5-0"></script>
-  <script src="filters.js?v=0-5-0"></script>
-  <script src="random.js?v=0-5-0"></script>
-  <script src="apis.js?v=0-5-0"></script>
-  <script src="museums/common.js?v=0-5-0"></script>
-  <script src="museums/aic.js?v=0-5-0"></script>
-  <script src="museums/met.js?v=0-5-0"></script>
-  <script src="museums/cleveland.js?v=0-5-0"></script>
-  <script src="museums/smk.js?v=0-5-0"></script>
-  <script src="museums/getty.js?v=0-5-0"></script>
-  <script src="museums/rijks.js?v=0-5-0"></script>
-  <script src="museums/nga.js?v=0-5-0"></script>
-  <script src="museums/karlsruhe.js?v=0-5-0"></script>
-  <script src="museums/museumdigital.js?v=0-5-0"></script>
-  <script src="script.js?v=0-5-0"></script>
-  <script src="actions.js?v=0-5-0"></script>
-  <script src="menu.js?v=0-5-0"></script>
-  <script src="navi.js?v=0-5-0"></script>
-  <script src="touch.js?v=0-5-0"></script>
-  <script src="app.js?v=0-5-0"></script>
+  <script src="dom.js?v=0-5-1"></script>
+  <script src="i18n.js?v=0-5-1"></script>
+  <script src="checkboxes.js?v=0-5-1"></script>
+  <script src="passepartout.js?v=0-5-1"></script>
+  <script src="settings.js?v=0-5-1"></script>
+  <script src="loading.js?v=0-5-1"></script>
+  <script src="filters.js?v=0-5-1"></script>
+  <script src="random.js?v=0-5-1"></script>
+  <script src="apis.js?v=0-5-1"></script>
+  <script src="museums/common.js?v=0-5-1"></script>
+  <script src="museums/aic.js?v=0-5-1"></script>
+  <script src="museums/met.js?v=0-5-1"></script>
+  <script src="museums/getty.js?v=0-5-1"></script>
+  <script src="museums/rijks.js?v=0-5-1"></script>
+  <script src="museums/nga.js?v=0-5-1"></script>
+  <script src="museums/museumdigital.js?v=0-5-1"></script>
+  <script src="museums/commons.js?v=0-5-1"></script>
+  <script src="museums/mia.js?v=0-5-1"></script>
+  <script src="museums/princeton.js?v=0-5-1"></script>
+  <!-- Disabled sources (see the museum list above):
+  <script src="museums/cleveland.js?v=0-5-1"></script>
+  <script src="museums/smk.js?v=0-5-1"></script>
+  <script src="museums/karlsruhe.js?v=0-5-1"></script>
+  -->
+  <script src="script.js?v=0-5-1"></script>
+  <script src="actions.js?v=0-5-1"></script>
+  <script src="menu.js?v=0-5-1"></script>
+  <script src="navi.js?v=0-5-1"></script>
+  <script src="touch.js?v=0-5-1"></script>
+  <script src="app.js?v=0-5-1"></script>
 </body>
 </html>

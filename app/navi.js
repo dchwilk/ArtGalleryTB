@@ -22,9 +22,18 @@ function remoteAction(event) {
   return KEY_CODES[event.keyCode || event.which] || KEY_NAMES[key] || KEY_NAMES[key.toLowerCase()];
 }
 
+function setInfoVisible(visible) {
+  infoVisible = visible;
+  if (visible) {
+    // Before the first artwork, the panel explains what is happening.
+    if (hasDisplayedArtwork && currentInfoWork) renderArtworkInfo(currentInfoWork);
+    else renderStatusInfo();
+  }
+  infoBox.style.display = visible ? 'block' : 'none';
+}
+
 function toggleInfo() {
-  infoVisible = !infoVisible;
-  infoBox.style.display = infoVisible ? 'block' : 'none';
+  setInfoVisible(!infoVisible);
 }
 
 function handleAllNavigation(event) {
@@ -45,8 +54,7 @@ function handleAllNavigation(event) {
       if (infoHoldStart === null) infoHoldStart = Date.now();
       break;
     case 'down':
-      infoBox.style.display = 'none';
-      infoVisible = false;
+      setInfoVisible(false);
       infoHoldStart = null;
       break;
     case 'color':

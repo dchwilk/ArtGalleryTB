@@ -1,5 +1,8 @@
 // Versioned, best-effort persistence. Unavailable storage never blocks the TV UI.
 const SETTINGS_KEY = 'artgallerytb.settings.v1';
+// 3: sources that stopped working are removed; the old first-run default moves to the new one.
+const FILTER_SCHEMA = 3;
+const LEGACY_DEFAULT_SOURCES = ['sourceAIC', 'sourceSMK'];
 
 function settingsCheckboxes() {
   return menu.querySelectorAll('input[type="checkbox"][id]');
@@ -10,10 +13,17 @@ function saveSettings() {
   settingsCheckboxes().forEach(input => { checkboxes[input.id] = input.checked; });
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      version: 1, filterSchema: 2, timer, matColor: matColors[colorIndex], frameStyle: styles[styleIndex], checkboxes,
-      brightness: Number(document.getElementById('brightnessSlider').value)
+      version: 1, filterSchema: FILTER_SCHEMA, timer, matColor: matColors[colorIndex], frameStyle: styles[styleIndex], checkboxes,
+      brightness: Number(document.getElementById('brightnessSlider').value),
+      language: languagePreference
     }));
-  } catch (error) { console.log('Einstellungen konnten nicht gespeichert werden:', error); }
+  } catch (error) { console.log('Settings could not be saved:', error); }
+}
+
+function applyDefaultSources() {
+  availableSources().forEach(source => {
+    document.getElementById(SOURCE_INPUTS[source]).checked = DEFAULT_SOURCES.indexOf(source) >= 0;
+  });
 }
 
 function restoreSettings() {
@@ -28,18 +38,25 @@ function restoreSettings() {
     if (Number.isInteger(saved.brightness) && saved.brightness >= 20 && saved.brightness <= 100) {
       document.getElementById('brightnessSlider').value = saved.brightness;
     }
+    if (saved.language === 'auto' || supportedLanguage(saved.language) === saved.language) languagePreference = saved.language;
     if (saved.checkboxes && typeof saved.checkboxes === 'object') {
       settingsCheckboxes().forEach(input => {
         if (typeof saved.checkboxes[input.id] === 'boolean') input.checked = saved.checkboxes[input.id];
       });
-      if (saved.filterSchema !== 2) {
+      if (!(saved.filterSchema >= 2)) {
         // Former combined drawings/prints and duplicate time filters keep their selections.
         if (saved.checkboxes.sourceDrawings === true) document.getElementById('sourcePrints').checked = true;
         if (saved.checkboxes.deptModern === true) document.getElementById('periodModern').checked = true;
         if (saved.checkboxes.deptContemporary === true) document.getElementById('periodContemporary').checked = true;
       }
+      const savedSources = Object.keys(SOURCE_INPUTS).map(source => SOURCE_INPUTS[source]).filter(id => saved.checkboxes[id] === true);
+      const untouchedLegacyDefault = !(saved.filterSchema >= 3) && savedSources.length === LEGACY_DEFAULT_SOURCES.length
+        && LEGACY_DEFAULT_SOURCES.every(id => savedSources.indexOf(id) >= 0);
+      // Never start with nothing to load: only disabled museums left, or the
+      // unchanged old default (Chicago + SMK), switch to the robust default.
+      if (untouchedLegacyDefault || (savedSources.length && !getSelectedSources().length)) applyDefaultSources();
     }
-  } catch (error) { console.log('Gespeicherte Einstellungen werden ignoriert:', error); }
+  } catch (error) { console.log('Saved settings are ignored:', error); }
 }
 
 function initSettings() {

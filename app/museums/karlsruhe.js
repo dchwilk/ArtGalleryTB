@@ -1,3 +1,6 @@
+// DISABLED since 0.5.1 (checked 17.12.2026) – not loaded by index.html.
+// Staatliche Kunsthalle Karlsruhe: the search returns 0 records for every query.
+// The adapter is kept so the source can be re-enabled once the service works again.
 function karlsruheArtwork(work) {
   // The first image is the main view. Do not substitute a verso or detail.
   const image = work.bilder?.[0];

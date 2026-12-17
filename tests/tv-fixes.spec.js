@@ -9,6 +9,7 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
 test.beforeAll(async () => { server=createServer(); await new Promise(r=>server.listen(0,'127.0.0.1',r)); });
 test.afterAll(async () => { server.closeAllConnections(); await new Promise(r=>server.close(r)); });
 test.beforeEach(async ({page}) => {
+  await page.addInitScript(require('./test-sources.cjs'));
   await page.route('https://**/*',r=>r.abort());
   await page.route('https://api.artic.edu/**',r=>r.fulfill({json:{data:[{id:1,image_id:'test',title:'Original work',classification_title:'Painting',date_start:1880,is_public_domain:true}]}}));
   await page.route('https://api.smk.dk/**',r=>r.fulfill({json:{items:[]}}));
@@ -64,10 +65,10 @@ test('two successive OK presses work, while duplicate clicks are suppressed and 
 });
 
 test('apply from any tab actually loads newly selected museums and periods once',async({page})=>{
-  await page.route('https://expo.bsz-bw.de/skk/sammlung/**',r=>r.fulfill({json:{head:{numFound:1},records:[{imdasid:'A11',titel:'New baroque work',anfang:'1650',objektbezeichnung:'Gemälde',bilder:[{typ:'LZA',uuid:'abc-11',rechte:'Public Domain',width:'6000',height:'4000'}]}]}}));
-  await page.route('https://expodelivery.bsz-bw.de/**',r=>r.fulfill({contentType:'image/svg+xml',body:svg}));
+  await page.route('https://nat.museum-digital.de/**',r=>r.fulfill({json:{results:{total:1,objects:{11:{object_id:11,object_name:'New baroque work',object_type:'Gemälde',md_subset:'test',object_images:[{is_main:'j',rights:'CC0',intern:'j',folder:'images/1',filename_loc:'work.jpg'}],object_events:[{event_type:1,time:{time_start:1650}}]}}}}}));
+  await page.route('https://asset.museum-digital.org/**',r=>r.fulfill({contentType:'image/svg+xml',body:svg}));
   const generation=await page.evaluate(()=>{toggleMenu();switchTab('sources');return collectionRequestId});
-  for(const id of ['sourceAIC','sourceSMK','sourceKarlsruhe']) {
+  for(const id of ['sourceAIC','sourceMuseumDigital']) {
     await page.locator('[data-checkbox-id="'+id+'"]').focus(); await remoteOK(page);
   }
   await page.evaluate(()=>switchTab('periods'));
@@ -76,7 +77,7 @@ test('apply from any tab actually loads newly selected museums and periods once'
   await expect(page.locator('#menuOverlay')).toBeHidden();
   await expect(page.locator('#infoBox')).toContainText('New baroque work');
   expect(await page.evaluate(()=>collectionRequestId)).toBe(generation+1);
-  expect(await page.evaluate(()=>getSelectedSources())).toEqual(['karlsruhe']);
+  expect(await page.evaluate(()=>getSelectedSources())).toEqual(['museumdigital']);
   await page.reload();
   await expect(page.locator('#infoBox')).toContainText('New baroque work');
   await page.evaluate(()=>{toggleMenu();switchTab('periods')});

@@ -18,6 +18,7 @@ const kaWork = {
 test.beforeAll(async () => { server = createServer(); await new Promise(r => server.listen(0, '127.0.0.1', r)); });
 test.afterAll(async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); });
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(require('./test-sources.cjs'));
   await page.route('https://**/*', route => route.abort());
   await page.route('https://api.artic.edu/**', route => route.fulfill({ json: { data: [{ id: 1, title: 'Default', source: 'aic', image_id: 'test', classification_title: 'Painting', is_public_domain: true }] } }));
   await page.route('https://www.artic.edu/iiif/**', route => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
@@ -28,6 +29,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('German adapters use main-image rights, safe full-size URLs and shared types', async ({ page }) => {
+  // Adapter disabled in 0.5.1 (service unavailable); load it explicitly to keep it tested.
+  await page.addScriptTag({ url: '/museums/karlsruhe.js' });
   const actual = await page.evaluate(({ mdWork, kaWork }) => {
     const md = normalizeArtwork(museumDigitalArtwork(mdWork));
     const ka = normalizeArtwork(karlsruheArtwork(kaWork));
@@ -49,6 +52,8 @@ test('German adapters use main-image rights, safe full-size URLs and shared type
 });
 
 test('Karlsruhe streams first page then distinct random pages with native image sizes', async ({ page }) => {
+  // Adapter disabled in 0.5.1 (service unavailable); load it explicitly to keep it tested.
+  await page.addScriptTag({ url: '/museums/karlsruhe.js' });
   const offsets = [];
   await page.route('https://expo.bsz-bw.de/skk/sammlung/selekt?**', route => {
     const url = new URL(route.request().url());
@@ -74,7 +79,7 @@ test('museum-digital loads eligible works and a later source failure keeps the d
   });
   await page.route('https://asset.museum-digital.org/**', route => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
   await page.evaluate(() => {
-    Object.values({ a: 'sourceAIC', b: 'sourceSMK' }).forEach(id => { document.getElementById(id).checked = false; });
+    Object.values({ a: 'sourceAIC' }).forEach(id => { document.getElementById(id).checked = false; });
     document.getElementById('sourceMuseumDigital').checked = true;
     return loadAllArtworks();
   });
@@ -85,6 +90,8 @@ test('museum-digital loads eligible works and a later source failure keeps the d
 });
 
 test('cancelling a German catalogue request does not publish stale batches', async ({ page }) => {
+  // Adapter disabled in 0.5.1 (service unavailable); load it explicitly to keep it tested.
+  await page.addScriptTag({ url: '/museums/karlsruhe.js' });
   let request;
   await page.route('https://expo.bsz-bw.de/skk/sammlung/selekt?**', route => { request = route; });
   await page.evaluate(() => {
@@ -108,7 +115,7 @@ test('menu actions persist settings and shuffle without reloading metadata', asy
   await page.keyboard.press('ArrowLeft'); await expect(page.locator('#slowerButton')).toBeFocused();
   await page.keyboard.press('Enter'); await expect(page.locator('#timeLabel')).toHaveText('30');
   await page.locator('#frameStyleButton').focus(); await page.keyboard.press('Enter');
-  await expect(page.locator('#styleLabel')).toHaveText('modern');
+  await expect(page.locator('#styleLabel')).toHaveText('Modern');
   await page.locator('#matColorButton').focus(); await page.keyboard.press('Enter');
   await expect(page.locator('#colorLabel')).toHaveText('Sand');
   await expect.poll(() => page.evaluate(() => pendingImage === null)).toBe(true);

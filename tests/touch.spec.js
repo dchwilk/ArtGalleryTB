@@ -7,6 +7,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><r
 test.beforeAll(async()=>{server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r))});
 test.afterAll(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r))});
 test.beforeEach(async({page})=>{
+  await page.addInitScript(require('./test-sources.cjs'));
   errors.set(page,[]);page.on('pageerror',error=>errors.get(page).push(error.message));
   await page.setViewportSize({width:390,height:844});
   await page.route('https://**/*',r=>r.abort());
@@ -160,7 +161,7 @@ test('Touch Events fallback works without Pointer Events',async({page})=>{
 });
 
 test('touch can open the menu even when no artwork is available',async({page})=>{
-  await page.evaluate(()=>{document.getElementById('sourceAIC').checked=false;document.getElementById('sourceSMK').checked=false;return loadAllArtworks()});
+  await page.evaluate(()=>{document.getElementById('sourceAIC').checked=false;return loadAllArtworks()});
   await expect(page.locator('#frame')).toBeHidden();
   await page.touchscreen.tap(195,300);
   await expect(page.locator('#menuOverlay')).toBeVisible();

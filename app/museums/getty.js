@@ -24,7 +24,8 @@ function gettyArtwork(work, media) {
     date_end: production.timespan?.end_of_the_end ? parseInt(production.timespan.end_of_the_end, 10) : null,
     date_display: production.timespan?.identified_by?.[0]?.content,
     classification_title: linkedLabels(work.classified_as),
-    department_title: linkedLabels(work.member_of),
+    // member_of also lists every exhibition; keep only real collection names.
+    department_title: linkedLabels((work.member_of || []).filter(set => !/^objects exhibited/i.test(set._label || ''))),
     place_of_origin: linkedLabels(production.took_place_at),
     nationality: production.referred_to_by?.filter(text => /nationality/i.test(text._label || '')).map(text => text.content).join(', '),
     medium_display: linkedLabels(work.made_of), is_public_domain: true, credit_line: 'J. Paul Getty Museum'

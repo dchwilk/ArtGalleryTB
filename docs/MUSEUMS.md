@@ -1,3 +1,40 @@
+# Museum connections
+
+## Status in 0.5.1 (checked 17 December 2026)
+
+| Source | Status | Notes |
+|---|---|---|
+| National Gallery of Art | works | Bundled catalogue, images from api.nga.gov. Part of the first-run default. |
+| Rijksmuseum | works | Part of the first-run default. Discovery now follows at most 6 search pages per type. |
+| Met | works | v1.1 search; the old v1 search answers HTTP 410. |
+| Getty | works | SPARQL is slow (several seconds); exhibition sets are no longer shown as departments. |
+| museum-digital | works | |
+| Minneapolis Institute of Art | works, new | `search.artsmia.org/random/art`, rights per object. The IIIF host `iiif.dx.artsmia.org` no longer resolves, so images come from `N.api.artsmia.org/800/ID.jpg` (800 px). |
+| Princeton University Art Museum | works, new | Keyword search plus one record request per work. Public domain only if every maker died more than 70 years ago (or the work predates 1880 without maker dates), no `restrictions`, and `nowebuse` is not "True" (it is a string). |
+| 15 museums via Wikimedia Commons | works, new | Louvre, Prado, Uffizi, Orsay, National Gallery London, KHM, Belvedere, Alte Pinakothek, Gemäldegalerie Berlin, Dresden, Städel, Mauritshuis, Van Gogh Museum, Yale Center for British Art, Nationalmuseum Stockholm. See below. |
+| Art Institute of Chicago | works, with limits | Cloudflare blocks some browsers (HTTP 403 without CORS header). No longer a default. |
+| Cleveland | **disabled** | The API no longer sends `Access-Control-Allow-Origin`; browsers block every request. |
+| SMK | **disabled** | `api.smk.dk` does not answer (connection timeout), also from outside networks. |
+| Karlsruhe | **disabled** | `selekt` returns `numFound: 0` for every query. |
+
+Disabled adapters stay in `app/museums/`, but their menu entries and script
+tags are commented out in `app/index.html` and their loaders in `app/script.js`.
+To re-enable a source, restore those three places. Saved settings that only
+contain disabled sources fall back to the default (NGA + Rijksmuseum).
+
+## Wikimedia Commons (`app/museums/commons.js`)
+
+The idea comes from [frametv-art-gallery](https://github.com/mrtncode/frametv-art-gallery).
+Each museum is one Commons category such as `Paintings in the Louvre`. Most files
+sit in subcategories (by artist or century), so the gallery searches with
+`deepcat:"..." filetype:bitmap` and `gsrsort=random` and gets 40 random files with
+their license in one request. Only files whose own license is public domain or
+CC0 are used; details, frames, X-rays and backs of panels are skipped by file name.
+Commons rate-limits deepcat searches, so all Commons requests run one after
+another with a short pause, and a HTTP 429 is retried once after 5 seconds.
+The list of museums is `COMMONS_COLLECTIONS`; adding an entry there adds the
+menu item, the label and the loader.
+
 # Museum connections in 0.5.0
 
 Each museum has its own classic script in `app/museums/`. These run after
@@ -10,8 +47,8 @@ the gallery. Selection and image appearance are handled separately from adapters
 - **Rijksmuseum:** current keyless Search API and Linked Art object records.
   Check rights on the digital image. Publish a small first batch, then follow
   opaque page tokens and sample the discovered identifiers. Discovery is bounded
-  to 100 pages per type (10,000 identifiers); this covers the 4,504 illustrated
-  paintings returned during verification, but is not a full harvest of every type.
+  to 6 pages per type since 0.5.1 (previously 100 sequential requests, which
+  slowed TVs down); this is a sample, not a full harvest of every type.
 - **Met:** `/public/collection/v1.1/search`; the former search endpoint now
   returns HTTP 410. Apply medium filters and sample pages inside its documented
   10,000-result search window. Fetch details with at most two concurrent requests.

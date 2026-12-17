@@ -1,128 +1,134 @@
 # ArtGalleryTB
 
-ArtGalleryTB displays artwork from different museums as a slideshow on your Samsung TV. The idea is similar to the art mode on The Frame: artwork on your TV, with a frame and mat. No Samsung Art Store subscription needed.
+ArtGalleryTB turns a Samsung TV into a picture frame for paintings from public museum collections. It works much like the art mode on The Frame: one artwork at a time, with a mat around it and a soft shadow at the edge, as if the picture were hanging behind glass. You don't need a Samsung Art Store subscription, an account or an API key.
 
-You choose the museums and the kinds of artwork you want to see. Everything can be controlled with your regular TV remote.
+![Green Wheat Fields, Auvers by Vincent van Gogh with an eggshell mat](docs/screenshots/gallery-eggshell.jpg)
+
+You pick the museums and the kind of art you like. The gallery mixes the collections, changes the picture every 30 seconds and can be controlled with the normal TV remote. It also runs in any web browser, including on phones and tablets.
 
 ## Try it in your browser
 
 [Open the gallery](https://dchwilk.github.io/ArtGalleryTB/app/index.html)
 
-The slideshow starts automatically. On the first launch, paintings from Chicago and SMK are selected, with 30 seconds per image. You can change this in the menu.
+The slideshow starts on its own. On the first visit it shows paintings from the National Gallery of Art and the Rijksmuseum. That combination was chosen because the first picture appears within a few seconds and the gallery keeps working even if one of the two museums is down. You can change the selection in the menu at any time.
 
-A browser is enough to try it out. You don't need a museum account or your own API keys. An internet connection is required because the images are loaded directly from the collections.
+An internet connection is needed, since the images come straight from the museums.
 
-## Add it to TizenBrew
+## Languages
 
-On a Samsung TV, you need [TizenBrew](https://github.com/reisxd/TizenBrew). If you haven't installed it yet, follow the [TizenBrew installation guide](https://github.com/reisxd/TizenBrew/blob/main/docs/README.md#installation).
+The gallery is available in German, English, French, Spanish, Italian and Polish. It follows the language of your TV or browser. If that language isn't one of the six, it uses English. To choose a language yourself, open the menu and go to **Settings**, then **Language**.
+
+## Install it on a Samsung TV with TizenBrew
+
+You need [TizenBrew](https://github.com/reisxd/TizenBrew) on the TV. If it isn't installed yet, follow the [TizenBrew installation guide](https://github.com/reisxd/TizenBrew/blob/main/docs/README.md#installation).
 
 Once TizenBrew is running:
 
 1. Open the **Module Manager**.
 2. Select **Add GitHub Module**.
-3. Enter exactly `dchwilk/ArtGalleryTB` as the module name.
-4. Confirm the entry and wait for the module to be added.
-5. Return to the TizenBrew home screen.
-6. Select **ArtGalleryTB** and press OK to launch it.
+3. Enter `dchwilk/ArtGalleryTB` as the module name. A full web address isn't needed.
+4. Confirm and wait until the module has been added.
+5. Go back to the TizenBrew home screen.
+6. Select **ArtGalleryTB** and press OK.
 
-Choose **Add GitHub Module** for this step. The name field only needs `dchwilk/ArtGalleryTB`, without a full web address.
+### Updates
 
-The gallery's menus are currently in German. The steps below include the labels you'll see on screen.
+TizenBrew loads GitHub modules through jsDelivr, which caches the files. A new version can therefore take a while to show up, and restarting the TV doesn't clear that cache.
 
-## Updates in TizenBrew
+If you want a specific release, add the module with its tag, for example `dchwilk/ArtGalleryTB@v0.5.1`. The tag has to exist in this repository. An exact commit ID works as well. The version you are running is shown in the menu bar. After changing the module, close TizenBrew and start it again.
 
-TizenBrew loads GitHub modules through jsDelivr. Updates can take a while to appear because its copies of the files are cached. Restarting the TV does not clear that cache.
+## Choosing artwork
 
-To load a specific published release, add the GitHub module with its tag, for example `dchwilk/ArtGalleryTB@v0.5.0`. That release tag must already exist in this repository. An exact commit ID can be used instead of a tag as well.
+Press **Back** on the remote to open the menu. The tabs on the left let you pick museums, kinds of art, a time period and a region of origin. Within one tab, every ticked option is included. Across tabs, a work has to match all of them. A tab where nothing is ticked doesn't restrict anything.
 
-The gallery version is shown in its menu bar. Close and relaunch TizenBrew after changing the module.
+Under **Properties** you can limit the selection to landscape images, to images close to the shape of a TV screen, or to images with at least 1600 pixels on the long edge. Some works have no known type, origin or date. They are left out when you filter by that group, unless you tick the option to include them.
 
-## Choose artwork and adjust the display
+**Save** and **Back** in the menu bar both close the menu and apply your changes. If nothing matches your filters, the gallery tells you which filter would bring results back. It never changes your choices by itself.
 
-Press **Back** to open the menu. You can select several museums and filter by artwork type, date range or origin. Drawings and prints have separate choices. Several choices within one group are combined; different groups narrow the selection together. An empty group allows everything in that group.
+![Waterloo Bridge, London, at Sunset by Claude Monet with an anthracite mat](docs/screenshots/gallery-anthracite.jpg)
 
-Under **Eigenschaften**, **Nur Querformat** selects images wider than they are tall. **Ungefähr TV-Format** narrows that down to images closer to the shape of a TV, without changing how they are framed. The quality option requires at least 1600 pixels on the long edge of the image actually loaded.
+Under **Settings** you can change how long each picture is shown, the mat color and the frame style, dim the picture, shuffle the order and switch the language. All settings are saved on the device.
 
-Some works have no known origin, type or date. You can include those with **Werke mit unbekannter Kunstart, Herkunft oder Datierung einschließen**. Otherwise they are left out when the corresponding filter is selected. Image rights are still checked. If no works match, the gallery suggests filters to loosen; it does not change your choices.
+## Museums
 
-Select **Speichern** to apply your filters and return to the slideshow. Pressing Back does the same. Save and Back are in the menu bar, on the left on a TV and at the top on a phone. Both close the settings and apply changes. When several museums are selected, their images are mixed so the same collection doesn't keep coming up.
+Museums with their own open interface:
 
-Under **Einstellungen**, you can:
+* National Gallery of Art, Washington (selected on first start)
+* Rijksmuseum, Amsterdam (selected on first start)
+* Art Institute of Chicago
+* Metropolitan Museum of Art, New York
+* J. Paul Getty Museum, Los Angeles
+* museum-digital, a portal for many German museums
+* Minneapolis Institute of Art
+* Princeton University Art Museum
 
-- make the slideshow faster or slower,
-- change the frame and mat color,
-- dim the artwork and mat together,
-- shuffle the order,
-- move to the previous or next image.
+Museums without such an interface, through the public domain scans on Wikimedia Commons:
 
-You'll also find buttons for artwork information and fullscreen, along with a remote control guide. Fullscreen works where the browser or TV supports it.
+* Musée du Louvre, Paris
+* Museo del Prado, Madrid
+* Galleria degli Uffizi, Florence
+* Musée d'Orsay, Paris
+* National Gallery, London
+* Kunsthistorisches Museum, Vienna
+* Belvedere, Vienna
+* Alte Pinakothek, Munich
+* Gemäldegalerie, Berlin
+* Gemäldegalerie Alte Meister, Dresden
+* Städel Museum, Frankfurt
+* Mauritshuis, The Hague
+* Van Gogh Museum, Amsterdam
+* Yale Center for British Art
+* Nationalmuseum, Stockholm
 
-**Neu mischen** shuffles the images already loaded. **Neue Auswahl laden** loads another selection from the museums. Your settings are saved automatically.
+The Wikimedia Commons collections contain paintings only, and only files that are marked as public domain or CC0. Their descriptions are sometimes short. The Minneapolis Institute of Art currently offers its images in 800 pixels only, which is fine with a mat but looks soft when the picture fills the whole screen.
 
-The additional frame style **Bildfüllend ohne weißen Rahmen** fills the screen without the white border. The existing frame styles are still available.
+The Cleveland Museum of Art, SMK in Copenhagen and the Staatliche Kunsthalle Karlsruhe are switched off for now, because their services currently don't work with the gallery. Saved settings that only contained these museums move to the default selection. More details are in [docs/MUSEUMS.md](docs/MUSEUMS.md).
 
-## Touch controls
+## Remote control
 
-On a phone or a touchscreen such as a Nest Hub, open the gallery page in a browser. The artwork has invisible touch zones; there are no extra buttons over the image.
-
-| Gesture on the artwork | Action |
-|---|---|
-| Swipe left / right | Next / previous image |
-| Tap the left / right quarter | Previous / next image |
-| Tap the middle or swipe down | Open the menu |
-| Tap the bottom quarter or swipe up | Show or hide artwork information |
-
-The bottom zone takes priority over the side zones. In the menu, tap the visible controls and scroll normally. You can also toggle artwork information with its button in Settings.
-
-Switching between portrait and landscape keeps the current image, selections and open menu. If you turn the device during a gesture, that gesture is cancelled. Opening the page on a Nest Hub depends on the device's browser support; this does not add a casting feature.
-
-On phones, artwork information uses larger text in both orientations. Long titles and IDs wrap, and the information panel scrolls when it needs more space. Turning the phone keeps the panel open.
-
-## Remote controls
-
-While the slideshow is running:
+During the slideshow:
 
 | Button | Action |
 |---|---|
-| Left / Right | Previous / next image |
-| Up | Show or hide artwork information |
-| Down | Hide artwork information |
-| OK | Change frame style |
-| Green or Play / Play-Pause | Change mat color |
-| Yellow or Channel Up | Show each image for 15 seconds longer |
-| Blue or Channel Down | Show each image for 15 seconds less |
-| Back or Red | Open / close the menu |
+| Left / Right | Previous or next image |
+| Up | Show or hide the artwork information |
+| Hold Up for 3 seconds | Fullscreen on or off, where supported |
+| Down | Hide the artwork information |
+| OK | Change the frame style |
+| Green, Play or Play/Pause | Change the mat color |
+| Yellow or Channel Up | Show each image 15 seconds longer |
+| Blue or Channel Down | Show each image 15 seconds shorter |
+| Back or Red | Open or close the menu |
 
-In the menu, use the arrow buttons to move around and OK to select an item or toggle a checkbox. The slideshow controls are also available as buttons in **Einstellungen**, including shuffle. You can use those if your remote has no color buttons.
+In the menu, the arrow buttons move between items and OK selects. If your remote has no color buttons, the same actions are available as buttons under **Settings**.
 
-On a computer, the arrow keys and Enter work the same way. Use **M** or **Esc** for the menu, **G** to change the mat color and **N** to shuffle.
+On a computer, the arrow keys and Enter work the same way. **M** or **Esc** opens the menu, **G** changes the mat color and **N** shuffles.
 
-## Museums and collections
+## Phones, tablets and touch screens
 
-Available sources:
+Open the gallery link in the browser. There are no buttons on top of the picture, only invisible touch areas:
 
-- Art Institute of Chicago
-- Metropolitan Museum of Art, New York
-- Cleveland Museum of Art
-- SMK – Statens Museum for Kunst, Copenhagen
-- J. Paul Getty Museum
-- Staatliche Kunsthalle Karlsruhe
-- German collections through museum-digital
-- Rijksmuseum, Amsterdam
-- National Gallery of Art, Washington
+| Gesture on the picture | Action |
+|---|---|
+| Swipe left or right | Next or previous image |
+| Tap the left or right quarter | Previous or next image |
+| Tap the middle or swipe down | Open the menu |
+| Tap the bottom quarter or swipe up | Show or hide the artwork information |
 
-The Rijksmuseum uses its current service without an API key. The National Gallery of Art uses a bundled catalogue of over 63,000 freely reusable primary images, including over 2,900 paintings. Its images load directly from the museum. The catalogue is a snapshot and is refreshed with app updates.
+Turning the device keeps the current picture and your settings.
 
-The number of matching images depends on the museum and your filters. Some artworks have incomplete information. museum-digital can currently be slow or unavailable.
+![Lake Lucerne by Albert Bierstadt with a stone mat and the artwork information shown](docs/screenshots/gallery-stone-info.jpg)
 
-## If no images appear
+## When no picture appears
 
-Try another museum or remove a few filters, then select **Speichern**. Combining several narrow filters can leave you with no matching images.
+Show the artwork information (Up on the remote, or tap the bottom of the screen). As long as no picture is on screen, it lists what the gallery is doing, which museums answered, which ones failed and why, and how many works have arrived so far. The same information about unavailable museums is shown under **Settings**, below the number of loaded works.
 
-Collections aren't always reachable. Check **Einstellungen**, below the number of loaded artworks, for messages about unavailable sources. Images that fail to load are skipped.
+Usually it helps to tick another museum or remove a filter and press **Save**. A combination of several narrow filters can leave nothing to show. Pictures that fail to load are skipped.
 
-If something doesn't work, [report it here](https://github.com/dchwilk/ArtGalleryTB/issues). Please include your TV model or browser and describe what happened.
+If something still doesn't work, please [open an issue](https://github.com/dchwilk/ArtGalleryTB/issues) and mention your TV model or browser and what happened.
 
 ## License
 
-The code is licensed under [GPL-3.0](LICENSE). Museum images have their own rights information. ArtGalleryTB is an independent project and is not affiliated with Samsung or the museums listed above.
+The code is licensed under [GPL-3.0](LICENSE). The images have their own rights information, which the gallery shows with each work. ArtGalleryTB is an independent project and is not affiliated with Samsung, Wikimedia or any of the museums listed above.
+
+The screenshots show works from the National Gallery of Art, Washington, which are in the public domain.

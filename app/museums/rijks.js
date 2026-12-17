@@ -39,7 +39,8 @@ async function loadRijksData(onBatch = () => {}, options = {}) {
     const candidates = new Set();
     const published = new Set();
     // Page tokens are opaque. Follow them rather than inventing offsets.
-    for (let page = 0; page < 100 && url; page++) {
+    // A few pages give enough variety; 100 sequential requests overloaded TVs.
+    for (let page = 0; page < 6 && url; page++) {
       const data = await museumJSON(url, options);
       const ids = shuffleArray((data.orderedItems || []).map(item => item.id)
         .filter(id => /^https:\/\/id\.rijksmuseum\.nl\/\d+$/.test(id)));

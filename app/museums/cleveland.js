@@ -1,3 +1,7 @@
+// DISABLED since 0.5.1 (checked 17.12.2026) – not loaded by index.html.
+// Cleveland Museum of Art: the Open Access API no longer sends CORS headers,
+// so browsers block every request.
+// The adapter is kept so the source can be re-enabled once the service works again.
 async function loadClevelandData(onBatch = () => {}, options = {}) {
   const names = { painting: 'Painting', drawing: 'Drawing', print: 'Print', photograph: 'Photograph', sculpture: 'Sculpture' };
   const types = options.filters?.includeUnknown ? [] : options.filters?.types || [];

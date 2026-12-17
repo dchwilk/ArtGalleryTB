@@ -3,7 +3,9 @@ const SOURCE_LABELS = {
   aic: 'Art Institute of Chicago', met: 'Metropolitan Museum',
   cleveland: 'Cleveland Museum of Art', rijks: 'Rijksmuseum',
   smk: 'SMK – Statens Museum for Kunst', getty: 'J. Paul Getty Museum',
-  karlsruhe: 'Staatliche Kunsthalle Karlsruhe', museumdigital: 'museum-digital', nga: 'National Gallery of Art, Washington'
+  karlsruhe: 'Staatliche Kunsthalle Karlsruhe', museumdigital: 'museum-digital', nga: 'National Gallery of Art, Washington',
+  mia: 'Minneapolis Institute of Art', princeton: 'Princeton University Art Museum'
+  // Museums via Wikimedia Commons are added by museums/commons.js.
 };
 const TYPE_INPUTS = {
   sourcePaintings: 'painting', sourcePhotographs: 'photograph', sourceSculpture: 'sculpture',
@@ -60,11 +62,18 @@ function normalizeArtwork(raw) {
   return work;
 }
 
+const SOURCE_INPUTS = { aic: 'sourceAIC', met: 'sourceMET', cleveland: 'sourceCleveland', rijks: 'sourceRijks', smk: 'sourceSMK', getty: 'sourceGetty', karlsruhe: 'sourceKarlsruhe', museumdigital: 'sourceMuseumDigital', nga: 'sourceNGA',
+  mia: 'sourceMia', princeton: 'sourcePrinceton' };
+// Robust first-launch selection: bundled NGA catalogue plus the fast Rijksmuseum service.
+const DEFAULT_SOURCES = ['nga', 'rijks'];
+
+// Disabled sources have no checkbox in the menu and are never requested.
+function availableSources() {
+  return Object.keys(SOURCE_INPUTS).filter(source => document.getElementById(SOURCE_INPUTS[source]));
+}
+
 function getSelectedSources() {
-  return Object.keys(SOURCE_LABELS).filter(source => {
-    const ids = { aic: 'sourceAIC', met: 'sourceMET', cleveland: 'sourceCleveland', rijks: 'sourceRijks', smk: 'sourceSMK', getty: 'sourceGetty', karlsruhe: 'sourceKarlsruhe', museumdigital: 'sourceMuseumDigital', nga: 'sourceNGA' };
-    return document.getElementById(ids[source]).checked;
-  });
+  return availableSources().filter(source => document.getElementById(SOURCE_INPUTS[source]).checked);
 }
 
 function selectedKeys(inputs) {
@@ -118,16 +127,16 @@ function matchesScreenRatio(width, height) {
 }
 
 function emptySelectionMessage() {
-  if (!getSelectedSources().length) return 'Bitte mindestens ein Museum auswählen.';
-  if (!allArtworks.length) return sourceFailures.length ? 'Keine passenden Werke geladen. Bitte Museen oder Filter anpassen.' : 'Keine Kunstwerke gefunden. Bitte Filter anpassen.';
-  const groups = [['types', 'Kunstart'], ['departments', 'Herkunft'], ['periods', 'Zeitraum']];
-  const hints = groups.filter(([key]) => activeFilters[key].length).map(([key, label]) => {
+  if (!getSelectedSources().length) return t('empty.noMuseum');
+  if (!allArtworks.length) return sourceFailures.length ? t('empty.noneLoaded') : t('empty.noneFound');
+  if (!activeFilters) return t('empty.noneFound');
+  const hints = ['types', 'departments', 'periods'].filter(key => activeFilters[key].length).map(key => {
     const relaxed = Object.assign({}, activeFilters, { [key]: [] });
     const count = allArtworks.filter(work => matchesFilters(work, relaxed)).length;
-    return count ? label + ' erweitern: ' + count + ' passende Werke ohne diesen Filter.' : '';
+    return count ? t('empty.expand', { label: t('group.' + key), count }) : '';
   }).filter(Boolean);
-  if (activeFilters.landscape || activeFilters.screenRatio || activeFilters.properties.includes('highRes')) hints.push('Bildformat und Mindestauflösung prüfen.');
-  return 'Keine passenden Werke in der geladenen Auswahl. ' + (hints.join(' ') || 'Museen oder mehrere Filter erweitern.');
+  if (activeFilters.landscape || activeFilters.screenRatio || activeFilters.properties.includes('highRes')) hints.push(t('empty.format'));
+  return t('empty.prefix') + ' ' + (hints.join(' ') || t('empty.fallback'));
 }
 
 function filterArtworks(filters = getSelectedFilters()) {

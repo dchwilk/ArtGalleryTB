@@ -6,7 +6,7 @@ async function museumJSON(url, options = {}) {
   if (options.signal?.aborted) abort();
   options.signal?.addEventListener('abort', abort);
   let timedOut = false;
-  const timeout = setTimeout(() => { timedOut = true; abort(); }, options.timeout || 20000);
+  const timeout = setTimeout(() => { timedOut = true; abort(); }, options.timeout || 15000);
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) throw new Error('HTTP ' + response.status);

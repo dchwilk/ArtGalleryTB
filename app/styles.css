@@ -497,3 +497,50 @@
     }
 
 .source-indicator.nga, .tag.nga { background: #786648; }
+
+    /* 0.5.1: language selection, loading status in the information panel */
+    #infoBox { z-index: 11; }
+    .language-buttons button { min-width: 6.5em; }
+    .language-buttons button.active { background: #2e7d32; border-color: #a5d6a7; font-weight: bold; }
+    .language-buttons button.active:focus { background: #43a047; }
+    #infoBox .source-list { margin: 0.3em 0 0; padding-left: 1.2em; }
+    #infoBox .source-status.failed { color: #ffab91; }
+    #infoBox .source-status.done { color: #c5e1a5; }
+    #infoBox .loading-progress { margin-top: 0.6em; color: #ccc; }
+
+    /* 0.5.1: depth like a real frame. The (physical) TV frame casts a soft shadow
+       onto the mat, stronger from the top as with light from above; the mat's cut
+       edge casts a slight shadow onto the artwork. Pointer events stay untouched. */
+    .passepartout::after {
+      content: '';
+      position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;
+      pointer-events: none;
+      z-index: 2;
+      box-shadow:
+        inset 0 2.2vmin 3.2vmin -1vmin rgba(0, 0, 0, 0.22),
+        inset 1.2vmin 0 2.4vmin -1vmin rgba(0, 0, 0, 0.12),
+        inset -1.2vmin 0 2.4vmin -1vmin rgba(0, 0, 0, 0.12),
+        inset 0 -1vmin 2vmin -1vmin rgba(0, 0, 0, 0.08);
+    }
+    .inner-frame { position: relative; }
+    .inner-frame::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0; bottom: 0; left: 0;
+      pointer-events: none;
+      box-shadow:
+        inset 0 3px 7px rgba(0, 0, 0, 0.28),
+        inset 2px 0 5px rgba(0, 0, 0, 0.12),
+        inset -2px 0 5px rgba(0, 0, 0, 0.10);
+    }
+    /* Without a mat there is nothing to cast a shadow onto. */
+    .passepartout.none::after, .passepartout.cropMax.borderless::after,
+    .passepartout.none .inner-frame::after, .passepartout.cropMax.borderless .inner-frame::after { display: none; }
+
+    /* 0.5.1: new museums */
+    .source-indicator.mia { background: #26a69a; }
+    .source-indicator.princeton { background: #ef6c00; }
+    .source-indicator.commons { background: #6d8fb3; }
+    .menu-section h4.source-group { margin: 1.4em 0 0.2em; font-size: 1em; color: #cfd8dc; }
+    .menu-section .source-group-note { display: block; margin-bottom: 0.6em; color: #b0bec5; }

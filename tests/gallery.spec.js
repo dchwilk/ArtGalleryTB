@@ -18,6 +18,7 @@ test.afterAll(async () => {
   await new Promise(resolve => server.close(resolve));
 });
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(require('./test-sources.cjs'));
   const messages = [];
   errors.set(page, messages);
   page.on('pageerror', error => messages.push(error.message));
@@ -48,9 +49,14 @@ async function setImages(page, urls) {
 }
 
 test('first-run defaults select fast public-domain paintings and do not override saved choices', async ({ page }) => {
-  await openGallery(page);
+  // Real first run (#fresh skips the test selection): bundled NGA catalogue plus Rijksmuseum.
+  await page.route('https://api.nga.gov/iiif/**', route => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
+  await page.goto('http://127.0.0.1:' + server.address().port + '/#fresh');
+  await expect(page.locator('#loadingInfo')).toBeHidden();
+  await expect(page.locator('#infoBox')).not.toBeEmpty();
+  expect(await page.evaluate(() => artworks.every(work => work.source === 'nga'))).toBe(true);
   expect(await page.evaluate(() => ({ sources: getSelectedSources(), filters: getSelectedFilters() }))).toMatchObject({
-    sources: ['aic', 'smk'], filters: { types: ['painting'], properties: ['publicDomain', 'withImages'], landscape: false }
+    sources: ['rijks', 'nga'], filters: { types: ['painting'], properties: ['publicDomain', 'withImages'], landscape: false }
   });
   await page.evaluate(() => {
     document.getElementById('sourcePaintings').checked = false;
@@ -196,6 +202,8 @@ test('museum shuffle stays balanced despite unequal counts and avoids long runs'
 
 test('SMK adapter maps translated data, rights and image dimensions', async ({ page }) => {
   await openGallery(page);
+  // Adapter disabled in 0.5.1 (service unavailable); load it explicitly to keep it tested.
+  await page.addScriptTag({ url: '/museums/smk.js' });
   await page.route('https://api.smk.dk/**', route => route.fulfill({ json: { items: [{
     object_number:'SMK1', titles:[{title:'Danish landscape'}], object_names:[{name:'Painting'}],
     artist:['Artist'], production:[{creator_nationality:'Danish'}], production_date:[{start:'1880-01-01',period:'1880'}],
@@ -227,13 +235,13 @@ test('Getty media rights are checked separately from collection metadata', async
 test('a failing source does not discard works from another museum', async ({ page }) => {
   await openGallery(page);
   await page.evaluate(async () => {
-    document.getElementById('sourceSMK').checked = true;
-    loadSMKData = async () => { throw new Error('Museum unavailable'); };
+    document.getElementById('sourceMET').checked = true;
+    loadMETData = async () => { throw new Error('Museum unavailable'); };
     await loadAllArtworks();
   });
   await expect(page.locator('#frame')).toBeVisible();
   await expect(page.locator('#loadingInfo')).toBeHidden();
-  await expect(page.locator('#collectionStatus')).toContainText('SMK');
+  await expect(page.locator('#collectionStatus')).toContainText('Metropolitan');
 });
 
 test('Getty adapter searches objects and separately licensed media', async ({ page }) => {

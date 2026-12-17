@@ -7,6 +7,7 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
 test.beforeAll(async()=>{server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));});
 test.afterAll(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));});
 test.beforeEach(async({page})=>{
+  await page.addInitScript(require('./test-sources.cjs'));
   await page.route('https://**/*',r=>r.abort());
   await page.route('https://api.artic.edu/**',r=>r.fulfill({json:{data:[{id:1,title:'Default',image_id:'test',classification_title:'Painting',is_public_domain:true}]}}));
   await page.route('https://www.artic.edu/iiif/**',r=>r.fulfill({contentType:'image/svg+xml',body:svg}));
@@ -49,7 +50,7 @@ test('new NGA source works with remote activation, saved selection and progressi
   await page.keyboard.press('Enter');
   await expect(page.locator('#sourceNGA')).toBeChecked();
   await page.evaluate(()=>{
-    document.getElementById('sourceAIC').checked=false;document.getElementById('sourceSMK').checked=false;closeMenu();
+    document.getElementById('sourceAIC').checked=false;closeMenu();
   });
   await expect(page.locator('#infoBox')).toContainText('National Gallery of Art');
   await expect(page.locator('#loadingInfo')).toBeHidden();
@@ -83,6 +84,8 @@ test('Rijks follows opaque next links, streams early and validates image-level r
 });
 
 test('Cleveland samples beyond its former first 200 entries and requests the selected kind',async({page})=>{
+  // Adapter disabled in 0.5.1 (service unavailable); load it explicitly to keep it tested.
+  await page.addScriptTag({url:'/museums/cleveland.js'});
   const offsets=[];
   await page.route('https://openaccess-api.clevelandart.org/**',r=>{
     const u=new URL(r.request().url());expect(u.searchParams.get('type')).toBe('Painting');expect(u.searchParams.has('cc0')).toBe(true);

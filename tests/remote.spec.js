@@ -23,6 +23,7 @@ async function remote(page, code, type = 'keydown') {
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(require('./test-sources.cjs'));
   const errors = [];
   pageErrors.set(page, errors);
   page.on('pageerror', error => errors.push(error.message));
@@ -131,7 +132,7 @@ test('menu arrows and OK never alter slideshow settings', async ({ page }) => {
   await remote(page, 38);
   await remote(page, 38, 'keyup');
   await expect(page.locator('#infoBox')).toBeHidden();
-  await expect(page.locator('#styleLabel')).toHaveText('klassisch');
+  await expect(page.locator('#styleLabel')).toHaveText('Klassisch');
   await expect(page.locator('#infoBox')).toContainText('Artwork 1');
 });
 
@@ -146,7 +147,7 @@ test('keyboard defaults cannot double activate controls or hidden buttons', asyn
   await expect.poll(() => changes).toBe(1);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#styleLabel')).toHaveText('modern');
+  await expect(page.locator('#styleLabel')).toHaveText('Modern');
   await expect(page.locator('#menuOverlay')).toBeHidden();
 });
 
@@ -231,7 +232,7 @@ test('slideshow controls still work with numeric TV key codes', async ({ page })
   await remote(page, 415); // Dedicated Play, distinct from Play/Pause (10252).
   await expect(page.locator('#colorLabel')).toHaveText('Sand');
   await remote(page, 13);
-  await expect(page.locator('#styleLabel')).toHaveText('modern');
+  await expect(page.locator('#styleLabel')).toHaveText('Modern');
   await remote(page, 427);
   await expect(page.locator('#timeLabel')).toHaveText('45');
   await remote(page, 428);

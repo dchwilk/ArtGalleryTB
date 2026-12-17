@@ -1,3 +1,6 @@
+// DISABLED since 0.5.1 (checked 17.12.2026) – not loaded by index.html.
+// SMK: api.smk.dk does not answer any more (connection timeout).
+// The adapter is kept so the source can be re-enabled once the service works again.
 async function loadSMKData(onBatch = () => {}, options = {}) {
   const results = [];
   const seed = Array.from({ length: 5 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');

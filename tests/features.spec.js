@@ -18,6 +18,7 @@ test.afterAll(async () => {
   await new Promise(resolve => server.close(resolve));
 });
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(require('./test-sources.cjs'));
   const messages = [];
   errors.set(page, messages);
   page.on('pageerror', error => messages.push(error.message));
@@ -26,6 +27,7 @@ test.beforeEach(async ({ page }) => {
     data: new URL(route.request().url()).searchParams.get('page') === '1' ? collection : []
   } }));
   await page.route('https://www.artic.edu/iiif/**', route => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
+  await page.route('https://api.nga.gov/iiif/**', route => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
   await page.route('https://api.smk.dk/**', route => route.fulfill({ json: { items: [] } }));
 });
 test.afterEach(async ({ page }) => { expect(errors.get(page)).toEqual([]); });
@@ -62,7 +64,7 @@ test('settings persist across reload and filters apply before the first collecti
   await expect(page.locator('#loadingInfo')).toBeHidden();
   await expect(page.locator('#timeLabel')).toHaveText('45');
   await expect(page.locator('#colorLabel')).toHaveText('Sand');
-  await expect(page.locator('#styleLabel')).toHaveText('modern');
+  await expect(page.locator('#styleLabel')).toHaveText('Modern');
   await expect(page.locator('#deptEuropean')).toBeChecked();
   await expect(page.locator('#sourcePaintings')).toBeChecked();
   await expect(page.locator('#onlyPublicDomain')).toBeChecked();
@@ -79,7 +81,8 @@ test('checkbox changes and the Save action persist actual control states', async
   expect(saved.checkboxes.sourceAIC).toBe(false);
   await page.evaluate(() => closeMenu());
   await page.reload();
-  await expect(page.locator('#loadingText')).toHaveText('Keine Kunstwerke gefunden. Bitte Filter anpassen.');
+  // No museum is left selected (the helper's selection had only Chicago).
+  await expect(page.locator('#loadingText')).toHaveText('Bitte mindestens ein Museum auswählen.');
   await expect(page.locator('#sourceAIC')).not.toBeChecked();
 });
 
@@ -93,7 +96,9 @@ test('malformed, future and invalid stored settings keep safe defaults', async (
     await expect(page.locator('#loadingInfo')).toBeHidden();
     await expect(page.locator('#timeLabel')).toHaveText('30');
     await expect(page.locator('#colorLabel')).toHaveText('Eierschale');
-    await expect(page.locator('#sourceAIC')).toBeChecked();
+    // Invalid settings fall back to the robust first-run selection.
+    await expect(page.locator('#sourceNGA')).toBeChecked();
+    await expect(page.locator('#sourceRijks')).toBeChecked();
   }
 });
 
