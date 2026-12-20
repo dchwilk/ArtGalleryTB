@@ -18,15 +18,15 @@ function museumDigitalArtwork(work) {
     } catch (_) { return null; }
   }
   const production = (work.object_events || []).find(event => event.event_type === 1 || event.event_type === '1');
-  const museum = work.object_institution?.institution_name || 'museum-digital';
+  const museum = (work.object_institution || {}).institution_name || 'museum-digital';
   return {
     id: work.object_id, source: 'museumdigital', title: museumPlainText(work.object_name), imageUrl,
-    museumName: museum, museumId: work.object_institution?.institution_id,
-    artist_display: production?.people?.displayname || production?.people?.people_name,
-    date_start: production?.time?.time_start || null, date_display: production?.time?.time_name,
+    museumName: museum, museumId: (work.object_institution || {}).institution_id,
+    artist_display: dig(production, 'people.displayname') || dig(production, 'people.people_name'),
+    date_start: dig(production, 'time.time_start') || null, date_display: dig(production, 'time.time_name'),
     classification_title: work.object_type,
     department_title: (work.object_collection || []).map(collection => collection.collection_name).join(', '),
-    place_of_origin: production?.place?.place_name,
+    place_of_origin: dig(production, 'place.place_name'),
     medium_display: museumPlainText(work.object_material_technique), dimensions: museumPlainText(work.object_dimensions),
     credit_line: [museum, image.creator, image.owner, image.rights].filter(Boolean).join(' · '),
     is_public_domain: true
@@ -34,15 +34,16 @@ function museumDigitalArtwork(work) {
 }
 
 async function loadMuseumDigitalData(onBatch = () => {}, options = {}) {
+  const selection = options.filters || {};
   const names = { painting: 'Gemälde', photograph: 'Fotografie', sculpture: 'Skulptur', drawing: 'Zeichnung', print: 'Druckgrafik', decorative: 'Kunsthandwerk' };
-  const types = !options.filters?.includeUnknown && options.filters?.types?.length ? options.filters.types : Object.keys(names);
+  const types = !selection.includeUnknown && (selection.types || []).length ? selection.types : Object.keys(names);
   // Query each selected type separately; do not depend on undocumented OR syntax.
-  const queries = options.filters?.includeUnknown ? ['*'] : types.map(type => 'type:' + names[type]);
+  const queries = selection.includeUnknown ? ['*'] : types.map(type => 'type:' + names[type]);
   const results = [];
   for (const query of queries) {
     const works = await loadSampledMuseum((offset, rows) =>
       'https://nat.museum-digital.de/export/json/' + encodeURIComponent(query || '*') + '?limit=' + rows + '&offset=' + offset,
-    data => ({ total: data.results?.total, works: Object.values(data.results?.objects || {}).map(museumDigitalArtwork).filter(Boolean) }),
+    data => ({ total: (data.results || {}).total, works: Object.values((data.results || {}).objects || {}).map(museumDigitalArtwork).filter(Boolean) }),
     onBatch, Object.assign({}, options, { timeout: 12000, maxPages: Math.max(2, Math.floor(8 / queries.length)) }));
     results.push(...works);
   }

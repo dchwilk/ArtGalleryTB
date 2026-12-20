@@ -18,16 +18,17 @@ function miaArtwork(work) {
 }
 
 async function loadMiaData(onBatch = () => {}, options = {}) {
+  const selection = options.filters || {};
   const names = { painting: ['Paintings'], photograph: ['Photographs'], drawing: ['Drawings'], print: ['Prints'],
     sculpture: ['Sculpture'], decorative: ['Textiles', 'Ceramics', 'Furniture'] };
-  const types = options.filters?.includeUnknown ? [] : options.filters?.types || [];
+  const types = selection.includeUnknown ? [] : selection.types || [];
   const classes = types.flatMap(type => names[type] || []);
   let query = 'rights_type:"Public Domain" AND image:valid';
   if (classes.length) query += ' AND (' + classes.map(name => 'classification:"' + name + '"').join(' OR ') + ')';
   const results = [];
   for (let round = 0; round < 3; round++) {
     const data = await museumJSON('https://search.artsmia.org/random/art?size=40&q=' + encodeURIComponent(query), options);
-    const hits = Array.isArray(data) ? data : data.hits?.hits || [];
+    const hits = Array.isArray(data) ? data : (data.hits || {}).hits || [];
     await publishMuseumBatch(results, hits.map(hit => miaArtwork(hit._source || hit)).filter(Boolean), onBatch, options);
   }
   return results;

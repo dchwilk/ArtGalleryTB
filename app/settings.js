@@ -5,7 +5,7 @@ const FILTER_SCHEMA = 3;
 const LEGACY_DEFAULT_SOURCES = ['sourceAIC', 'sourceSMK'];
 
 function settingsCheckboxes() {
-  return menu.querySelectorAll('input[type="checkbox"][id]');
+  return menu.querySelectorAll('input[type="checkbox"][id]:not([data-shard])');
 }
 
 function saveSettings() {

@@ -1,0 +1,12 @@
+{
+  "id": "artgallerytb",
+  "name": "ArtGalleryTB",
+  "version": "0.6.0",
+  "apiVersion": 1,
+  "permissions": ["exec"],
+  "author": "dchwilk",
+  "description": "Root features for the ArtGalleryTB gallery: instead of Art Mode, screen off by motion or at night, MQTT. Talks only to the MQTT broker you set.",
+  "main": "index.js",
+  "ui": { "label": "ArtGalleryTB" },
+  "controlCenter": { "label": "ArtGalleryTB" }
+}

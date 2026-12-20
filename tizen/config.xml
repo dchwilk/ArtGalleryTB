@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://github.com/dchwilk/ArtGalleryTB" version="@VERSION@" viewmodes="maximized">
+    <tizen:application id="ArtGallery.ArtGalleryTB" package="ArtGallery" required_version="2.3"/>
+    <content src="app/index.html"/>
+    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+    <icon src="icon.png"/>
+    <name>ArtGalleryTB</name>
+    <author href="https://github.com/dchwilk">dchwilk</author>
+    <description>Paintings from public domain museum collections, shown like The Frame.</description>
+    <license href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0-only</license>
+    <access origin="*" subdomains="true"/>
+    <tizen:allow-navigation>*</tizen:allow-navigation>
+    <tizen:content-security-policy>default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; img-src * data: blob:;</tizen:content-security-policy>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

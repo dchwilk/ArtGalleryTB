@@ -120,7 +120,8 @@ function commonsArtwork(page, collection) {
 
 function commonsLoader(collection) {
   return async function loadCommonsCollection(onBatch = () => {}, options = {}) {
-    const types = options.filters?.includeUnknown ? [] : options.filters?.types || [];
+    const selection = options.filters || {};
+    const types = selection.includeUnknown ? [] : selection.types || [];
     // These categories hold paintings only.
     if (types.length && types.indexOf('painting') < 0) return [];
     const results = [];
@@ -132,7 +133,7 @@ function commonsLoader(collection) {
         iiextmetadatafilter: 'LicenseShortName|Artist|ObjectName|DateTimeOriginal'
       });
       const data = await commonsRequest(COMMONS_API + params, Object.assign({}, options, { timeout: 15000 }));
-      const pages = Object.values(data.query?.pages || {});
+      const pages = Object.values((data.query || {}).pages || {});
       await publishMuseumBatch(results, pages.map(page => commonsArtwork(page, collection)).filter(Boolean), onBatch, options);
       if (pages.length < 40) break;
     }

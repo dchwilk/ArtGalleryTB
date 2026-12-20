@@ -81,8 +81,9 @@ test('checkbox changes and the Save action persist actual control states', async
   expect(saved.checkboxes.sourceAIC).toBe(false);
   await page.evaluate(() => closeMenu());
   await page.reload();
-  // No museum is left selected (the helper's selection had only Chicago).
-  await expect(page.locator('#loadingText')).toHaveText('Bitte mindestens ein Museum auswählen.');
+  // No museum is left selected (the helper's selection had only Chicago): every museum is loaded.
+  expect(await page.evaluate(() => getSelectedSources().length)).toBe(0);
+  expect(await page.evaluate(() => Object.keys(sourceStatus).length)).toBe(await page.evaluate(() => availableSources().length));
   await expect(page.locator('#sourceAIC')).not.toBeChecked();
 });
 

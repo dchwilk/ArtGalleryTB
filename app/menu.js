@@ -19,7 +19,8 @@ function isSmallLayout() {
 }
 
 function menuItems() {
-  return Array.from(document.querySelector('.menu-section.active').querySelectorAll('input:not([hidden]):not(:disabled), button:not(:disabled), select:not(:disabled), [tabindex="0"]'));
+  return Array.from(document.querySelector('.menu-section.active').querySelectorAll('input:not([hidden]):not(:disabled), button:not(:disabled), select:not(:disabled), [tabindex="0"]'))
+    .filter(element => element.getClientRects().length); // hidden parts of a section are skipped
 }
 
 function switchTab(tabName) {
@@ -58,12 +59,14 @@ function navigateTabs(step) {
 function navigateContent(action) {
   const focused = document.activeElement;
   const rect = focused.getBoundingClientRect();
-  const x = rect.left + (focused.classList.contains('checkbox-control') ? Math.min(20, rect.width / 2) : rect.width / 2);
+  // Checkbox rows are as wide as the menu: their box on the left is what lines up with the next row.
+  const anchor = (element, box) => box.left + (element.classList.contains('checkbox-control') ? Math.min(20, box.width / 2) : box.width / 2);
+  const x = anchor(focused, rect);
   const y = rect.top + rect.height / 2;
   const horizontal = action === 'left' || action === 'right';
   let candidates = Array.from(menuItems()).filter(element => element !== focused).map(element => {
     const box = element.getBoundingClientRect();
-    return { element, box, dx: box.left + box.width / 2 - x, dy: box.top + box.height / 2 - y };
+    return { element, box, dx: anchor(element, box) - x, dy: box.top + box.height / 2 - y };
   }).filter(item => {
     if (horizontal) return item.box.top < rect.bottom && item.box.bottom > rect.top
       && (action === 'left' ? item.dx < -2 : item.dx > 2);
@@ -82,7 +85,7 @@ function handleMenuNavigation(action) {
   const onTab = focused && focused.classList.contains('menu-tab');
   const onSidebar = focused && focused.closest('.menu-sidebar');
   const horizontal = isSmallLayout();
-  if (focused?.type === 'range' && (action === 'left' || action === 'right')) {
+  if (focused && focused.type === 'range' && (action === 'left' || action === 'right')) {
     if (action === 'left') focused.stepDown();
     else focused.stepUp();
     focused.dispatchEvent(new Event('input', { bubbles: true }));
@@ -93,7 +96,7 @@ function handleMenuNavigation(action) {
     if (onTab) {
       switchTab(focused.dataset.tab);
       focusCurrentMenuItem();
-    } else if (focused?.type === 'checkbox' && !focused.disabled) {
+    } else if (focused && focused.type === 'checkbox' && !focused.disabled) {
       // Tizen engines do not consistently activate checkboxes through click().
       focused.checked = !focused.checked;
       focused.dispatchEvent(new Event('input', { bubbles: true }));
@@ -151,7 +154,7 @@ function initMenuNavigation() {
   // activation clicks on that same control. Real pointer clicks keep working.
   menu.addEventListener('click', event => {
     const control = event.target.closest('button');
-    if (event.detail === 0 && menuRemoteActivation?.element === control
+    if (event.detail === 0 && menuRemoteActivation && menuRemoteActivation.element === control
       && Date.now() - menuRemoteActivation.time < 700 && !menuActivationClickAllowed) {
       event.preventDefault();
       event.stopImmediatePropagation();

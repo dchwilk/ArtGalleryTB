@@ -1,8 +1,9 @@
 // Small local catalogue shards; image files come directly from the museum.
 async function loadNGAData(onBatch = () => {}, options = {}) {
+  const selection = options.filters || {};
   const root = 'data/nga/';
   const manifest = await museumJSON(root + 'manifest.json?v=0-5-1', options);
-  const types = options.filters?.includeUnknown ? [] : options.filters?.types || [];
+  const types = selection.includeUnknown ? [] : selection.types || [];
   const available = manifest.shards.filter(shard => !types.length || types.includes(shard.type));
   const results = [];
   // Read one random shard from each selected kind before taking extra samples.

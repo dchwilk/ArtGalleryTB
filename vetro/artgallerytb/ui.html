@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>ArtGalleryTB</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 760px; }
+  h2 { font-size: 17px; margin: 22px 0 8px; }
+  fieldset { border: 1px solid #8884; border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  label { display: block; margin: 6px 0; }
+  input[type=text], input[type=number], input[type=password], input[type=time] { width: 220px; padding: 4px 6px; }
+  small, .muted { color: #888; }
+  button { padding: 6px 12px; margin: 4px 6px 4px 0; cursor: pointer; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .state { display: grid; grid-template-columns: 170px 1fr; gap: 2px 12px; }
+  .ok { color: #2a8a2a; } .bad { color: #c0392b; }
+  #message { min-height: 1.4em; }
+  code { font-size: 13px; }
+  ul { padding-left: 18px; margin: 4px 0; }
+  #log li { font-size: 13px; }
+</style>
+</head>
+<body>
+<h2>State</h2>
+<div class="state" id="state">Loading…</div>
+<div>
+  <button data-action="start">Start the gallery</button>
+  <button data-action="screenOff">Screen off</button>
+  <button data-action="screenOn">Screen on</button>
+  <button data-action="next">Next picture</button>
+</div>
+<p id="message" role="status"></p>
+
+<h2>Settings</h2>
+<form id="form">
+  <fieldset>
+    <legend>The Frame</legend>
+    <label><input type="checkbox" name="replaceArtMode"> Show the gallery instead of Samsung's Art Mode</label>
+    <small>When The Frame switches to Art Mode from TV or another app, the gallery starts.</small>
+    <label><input type="checkbox" name="powerOff"> The power key in the gallery turns the TV off</label>
+    <small>Without it, the power key in the gallery shows Samsung's Art Mode.</small>
+  </fieldset>
+  <fieldset>
+    <legend>Motion sensor</legend>
+    <label><input type="checkbox" name="motion.enabled"> Turn the screen off when nobody is in the room</label>
+    <label>After <input type="number" name="motion.minutes" min="1" max="240" style="width:70px"> minutes without motion</label>
+    <small>Needs MQTT below. Any sensor works that reaches the broker: zigbee2mqtt, Shelly, Tasmota, ESPHome or Home Assistant.</small>
+  </fieldset>
+  <fieldset>
+    <legend>Night</legend>
+    <label><input type="checkbox" name="night.enabled"> Turn the screen off at night</label>
+    <div class="row">
+      <label>From <input type="time" name="night.from"></label>
+      <label>until <input type="time" name="night.until"></label>
+    </div>
+    <small>Only while the gallery is on screen. The screen comes back on at the end of the night.</small>
+  </fieldset>
+  <fieldset>
+    <legend>MQTT</legend>
+    <label><input type="checkbox" name="mqtt.enabled"> Connect to an MQTT broker</label>
+    <div class="row">
+      <label>Broker <input type="text" name="mqtt.host" placeholder="192.168.1.10"></label>
+      <label>Port <input type="number" name="mqtt.port" min="1" max="65535" style="width:90px"></label>
+    </div>
+    <div class="row">
+      <label>User name <input type="text" name="mqtt.username" autocomplete="off"></label>
+      <label>Password <input type="password" name="mqtt.password" autocomplete="new-password" placeholder="unchanged"></label>
+    </div>
+    <label><input type="checkbox" name="mqtt.clearPassword"> Remove the saved password</label>
+    <label>Topic prefix <input type="text" name="mqtt.prefix"></label>
+    <label>Motion topic of your sensor <input type="text" name="mqtt.motionTopic" placeholder="zigbee2mqtt/hallway_motion"></label>
+    <small>Optional. Messages like <code>ON</code>/<code>OFF</code>, <code>true</code>/<code>false</code> or JSON with
+      <code>occupancy</code>, <code>motion</code> or <code>presence</code> are understood. <span id="prefixTopic"></span> works as well.</small>
+    <label><input type="checkbox" name="mqtt.discovery"> Home Assistant discovery</label>
+  </fieldset>
+  <button type="submit">Save</button>
+</form>
+
+<h2>Topics</h2>
+<ul id="topics"></ul>
+
+<h2>Events</h2>
+<ul id="log"></ul>
+
+<script>
+  var form = document.getElementById('form');
+  var message = document.getElementById('message');
+  var loaded = false;
+
+  function get(obj, name) { return name.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, obj); }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function show(data) {
+    var s = data.status, q = s.mqtt;
+    var yes = function (v) { return v === null ? '–' : (v ? 'on' : 'off'); };
+    var mqttText = { off: 'off', incomplete: 'no broker address', connecting: 'connecting…', connected: 'connected' }[q.state] + (q.error ? ' (' + q.error + ')' : '');
+    var rows = [
+      ['Art Mode', yes(s.artMode)], ['Screen', yes(s.screen) + (s.screenOffBy ? ' (by ' + s.screenOffBy + ')' : '')],
+      ['Gallery on screen', s.galleryActive ? 'yes' : 'no'], ['Gallery app', s.apps.wgt ? 'ArtGalleryTB app' : (s.apps.tizenbrew ? 'TizenBrew' : 'not found')],
+      ['MQTT', '<span class="' + (q.state === 'connected' ? 'ok' : (q.error ? 'bad' : '')) + '">' + esc(mqttText) + '</span>'],
+      ['Motion', s.motion === null ? 'no message yet' : (s.motion ? 'detected' : 'clear') + ', idle ' + Math.round(s.motionIdleSeconds / 60) + ' min'],
+      ['Picture', s.artwork && s.artwork.title ? esc(s.artwork.title) + (s.artwork.artist ? ', ' + esc(s.artwork.artist) : '') : '–'],
+      ['Night', s.night ? 'now' : 'not now'], ['Version', esc(s.version)]
+    ];
+    document.getElementById('state').innerHTML = rows.map(function (r) { return '<span class="muted">' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('');
+    var p = s.settings.mqtt.prefix;
+    document.getElementById('prefixTopic').textContent = 'Publishing to ' + p + '/motion';
+    document.getElementById('topics').innerHTML = [
+      [p + '/motion', 'motion from any sensor (ON / OFF)'], [p + '/screen/set', 'ON or OFF turns the screen on or off'],
+      [p + '/command', 'start, next, previous, info, shuffle, reload, off'],
+      [p + '/set/<key>', 'one setting, for example ' + p + '/set/brightness with 60, or ' + p + '/set/mat_color with white'],
+      [p + '/set', 'several settings as JSON, for example {"brightness": 60, "frame_style": "modern", "night": true}'],
+      [p + '/state/<key>, ' + p + '/settings', 'the current settings (retained). Keys: replace_art_mode, power_off, motion, motion_minutes, night, night_from, night_until, brightness, brightness_enabled, interval, mat_color, frame_style, random_mat_color, language, info, museums'],
+      [p + '/screen, ' + p + '/artmode, ' + p + '/gallery', 'state, ON or OFF (retained)'], [p + '/artwork', 'the picture on screen as JSON: title, artist, date, museum, origin, medium, size, credit, image (retained)'],
+      [p + '/availability', 'online or offline']
+    ].map(function (t) { return '<li><code>' + esc(t[0]) + '</code>: ' + t[1] + '</li>'; }).join('');
+    document.getElementById('log').innerHTML = data.log.map(function (l) {
+      return '<li><span class="muted">' + esc(l.at.slice(11, 19)) + '</span> ' + esc(l.text) + '</li>';
+    }).join('');
+    if (!loaded) {
+      loaded = true;
+      Array.prototype.forEach.call(form.elements, function (el) {
+        if (!el.name) return;
+        var v = get(s.settings, el.name);
+        if (el.type === 'checkbox') el.checked = !!v;
+        else if (el.type !== 'password') el.value = v == null ? '' : v;
+      });
+      if (s.settings.mqtt.passwordSet) form.elements['mqtt.password'].placeholder = 'saved, unchanged';
+    }
+  }
+
+  function refresh() {
+    fetch('state').then(function (r) { return r.json(); }).then(show).catch(function (e) { message.textContent = 'No answer from the Shard: ' + e.message; });
+  }
+
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || r.status); return d; }); });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var out = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name) return;
+      var keys = el.name.split('.'), o = out;
+      while (keys.length > 1) { var k = keys.shift(); o = o[k] = o[k] || {}; }
+      o[keys[0]] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    post('settings', out).then(function () {
+      message.textContent = 'Saved.';
+      form.elements['mqtt.password'].value = '';
+      form.elements['mqtt.clearPassword'].checked = false;
+      loaded = false;
+      refresh();
+    }, function (err) { message.textContent = err.message; });
+  });
+
+  document.querySelectorAll('[data-action]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      message.textContent = '…';
+      post('action', { action: b.dataset.action }).then(function () { message.textContent = 'Done.'; refresh(); }, function (err) { message.textContent = err.message; });
+    });
+  });
+
+  refresh();
+  setInterval(refresh, 4000);
+</script>
+</body>
+</html>

@@ -14,11 +14,11 @@ function princetonPublicDomain(work) {
 function princetonArtwork(work) {
   if (!work || !work.objectid) return null;
   const media = (work.media || []).find(item => item.isprimary && !item.restrictions) || null;
-  const service = media?.uri || (work.primaryimage || [])[0];
+  const service = (media || {}).uri || (work.primaryimage || [])[0];
   if (!/^https:\/\/media\.artmuseum\.princeton\.edu\/iiif\/3\/collection\/[\w-]+$/.test(service || '')) return null;
   if (!princetonPublicDomain(work)) return null;
   return {
-    id: work.objectid, source: 'princeton', title: work.displaytitle || work.titles?.[0]?.title,
+    id: work.objectid, source: 'princeton', title: work.displaytitle || dig(work, 'titles.0.title'),
     imageUrl: service + '/full/!1920,1080/0/default.jpg',
     artist_display: (work.makers || []).map(maker => maker.displaymaker || maker.displayname).filter(Boolean).join(', '),
     date_display: work.displaydate, date_start: Number(work.datebegin) || null, date_end: Number(work.dateend) || null,
@@ -30,19 +30,20 @@ function princetonArtwork(work) {
 }
 
 async function loadPrincetonData(onBatch = () => {}, options = {}) {
+  const selection = options.filters || {};
   const words = { painting: 'painting', photograph: 'photograph', drawing: 'drawing', print: 'print', sculpture: 'sculpture', decorative: 'ceramic' };
-  const types = options.filters?.includeUnknown ? [] : options.filters?.types || [];
+  const types = selection.includeUnknown ? [] : selection.types || [];
   const queries = types.length ? types.map(type => words[type]).filter(Boolean) : ['painting'];
   const base = 'https://data.artmuseum.princeton.edu/';
   const results = [];
   for (const query of queries) {
     const search = from => museumJSON(base + 'search?hasimage=true&size=40&from=' + from + '&q=' + encodeURIComponent(query), options);
     const first = await search(0);
-    const total = Number(first.hits?.total?.value ?? first.hits?.total) || 0;
+    const total = Number(valueOr(dig(first, 'hits.total.value'), dig(first, 'hits.total'))) || 0;
     const offsets = sampledOffsets(total, 40, Math.max(1, Math.floor(4 / queries.length)), 5000);
     for (const offset of offsets) {
       const page = offset ? await search(offset) : first;
-      const ids = shuffleArray((page.hits?.hits || []).map(hit => hit._source?.objectid).filter(id => Number.isInteger(id)));
+      const ids = shuffleArray((dig(page, 'hits.hits') || []).map(hit => dig(hit, '_source.objectid')).filter(id => Number.isInteger(id)));
       results.push(...await loadMuseumObjects(ids.slice(0, 24), async id =>
         princetonArtwork(await museumJSON(base + 'objects/' + id, options)), onBatch, options));
     }

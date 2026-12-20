@@ -3,8 +3,8 @@
 async function museumJSON(url, options = {}) {
   const controller = new AbortController();
   const abort = () => controller.abort();
-  if (options.signal?.aborted) abort();
-  options.signal?.addEventListener('abort', abort);
+  if (options.signal && options.signal.aborted) abort();
+  if (options.signal) options.signal.addEventListener('abort', abort);
   let timedOut = false;
   const timeout = setTimeout(() => { timedOut = true; abort(); }, options.timeout || 15000);
   try {
@@ -12,16 +12,16 @@ async function museumJSON(url, options = {}) {
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return await response.json();
   } catch (error) {
-    if (timedOut && !options.signal?.aborted) throw new Error('Museum request timed out');
+    if (timedOut && !(options.signal && options.signal.aborted)) throw new Error('Museum request timed out');
     throw error;
   } finally {
     clearTimeout(timeout);
-    options.signal?.removeEventListener('abort', abort);
+    if (options.signal) options.signal.removeEventListener('abort', abort);
   }
 }
 
 function checkCollectionRequest(options) {
-  if (options.signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+  if (options.signal && options.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
 }
 
 async function publishMuseumBatch(results, batch, onBatch, options) {

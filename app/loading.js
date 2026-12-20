@@ -57,10 +57,10 @@ function artworkImageUrl(work) {
   const url = work.imageUrl || (work.source === 'aic' && work.image_id
     ? `https://www.artic.edu/iiif/2/${work.image_id}/full/1920,/0/default.jpg`
     : work.source === 'met' ? work.primaryImage
-      : work.source === 'rijks' ? work.webImage?.url?.replace('=s0', '=s1000') : '');
+      : work.source === 'rijks' ? ((work.webImage || {}).url || '').replace('=s0', '=s1000') : '');
   if (typeof url !== 'string') return '';
   // Portraits also need 1600 actual pixels on their long edge when quality is enabled.
-  return activeFilters?.properties.includes('highRes') ? url.replace('/full/!1920,1080/', '/full/!1920,1920/') : url;
+  return activeFilters && activeFilters.properties.includes('highRes') ? url.replace('/full/!1920,1080/', '/full/!1920,1920/') : url;
 }
 
 function requestArtworkImage(work, timeoutMs = IMAGE_LOAD_TIMEOUT) {
@@ -104,9 +104,9 @@ function resetImageLoading(clearFailures = true) {
 }
 
 function imageMatchesRequirements(image, work) {
-  if (activeFilters?.landscape && image.naturalWidth <= image.naturalHeight) return false;
-  if (activeFilters?.screenRatio && !matchesScreenRatio(image.naturalWidth, image.naturalHeight)) return false;
-  if (activeFilters?.properties.includes('highRes')) {
+  if (activeFilters && activeFilters.landscape && image.naturalWidth <= image.naturalHeight) return false;
+  if (activeFilters && activeFilters.screenRatio && !matchesScreenRatio(image.naturalWidth, image.naturalHeight)) return false;
+  if (activeFilters && activeFilters.properties.includes('highRes')) {
     return Math.max(image.naturalWidth, image.naturalHeight) >= 1600;
   }
   return true;
@@ -119,7 +119,7 @@ function schedulePreload() {
   while (next < randomizedOrder.length && failedImages.has(randomizedOrder[next])) next++;
   const index = randomizedOrder[next];
   if (index === undefined || index === randomizedOrder[currentIndex]) return;
-  if (preloaded?.index === index) return;
+  if (preloaded && preloaded.index === index) return;
   if (preloaded) preloaded.job.cancel();
   preloaded = null;
   // Exactly one lookahead image; never show a spinner for background work.
@@ -139,7 +139,7 @@ function schedulePreload() {
 }
 
 function loadArtworkImage(work, index, direction, onReady, onFail = () => showArtwork(direction)) {
-  const reuse = preloaded?.index === index;
+  const reuse = preloaded && preloaded.index === index;
   const job = reuse ? preloaded.job : requestArtworkImage(work, hasDisplayedArtwork ? IMAGE_LOAD_TIMEOUT : FIRST_IMAGE_TIMEOUT);
   if (reuse) preloaded = null;
   else if (preloaded) { preloaded.job.cancel(); preloaded = null; }

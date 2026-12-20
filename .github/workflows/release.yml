@@ -1,0 +1,40 @@
+name: Release files
+
+# A pushed version tag gets the TV app (.wgt) and the Vetro Shard (.vplugin) attached to its release.
+# Tags with a suffix such as v0.6.0-beta.1 become pre-releases.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --ignore-scripts
+      - name: Version of the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: node scripts/build-release.cjs
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            flags=""
+            case "$GITHUB_REF_NAME" in *-*) flags="--prerelease";; esac
+            gh release create "$GITHUB_REF_NAME" --title "ArtGalleryTB ${GITHUB_REF_NAME#v}" --notes "" $flags
+          fi
+          gh release upload "$GITHUB_REF_NAME" build/* --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: build/*

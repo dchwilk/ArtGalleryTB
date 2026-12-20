@@ -2,25 +2,25 @@
 function rijksLabel(value) {
   if (!value) return '';
   const notation = Array.isArray(value.notation) ? value.notation : value.notation ? [value.notation] : [];
-  return value._label || notation.find(item => item['@language'] === 'en')?.['@value'] || notation[0]?.['@value'] || value.content || '';
+  return value._label || (notation.find(item => item['@language'] === 'en') || {})['@value'] || (notation[0] || {})['@value'] || value.content || '';
 }
 
 function rijksArtwork(work) {
   // Image rights belong to the digital image, not to the catalogue record.
   const digital = (work.subject_of || []).flatMap(item => item.digitally_carried_by || []).find(image =>
     (image.referred_to_by || []).some(right => /^https?:\/\/creativecommons.org\/publicdomain\/(mark|zero)\//.test(right.content || '')) &&
-    image.access_point?.some(point => /^https:\/\/iiif\.micr\.io\//.test(point.id || '')));
-  const image = digital?.access_point?.find(point => /^https:\/\/iiif\.micr\.io\/[^/]+\/full\//.test(point.id || ''))?.id;
+    (image.access_point || []).some(point => /^https:\/\/iiif\.micr\.io\//.test(point.id || '')));
+  const image = dig((dig(digital, 'access_point') || []).find(point => /^https:\/\/iiif\.micr\.io\/[^/]+\/full\//.test(point.id || '')), 'id');
   if (!image) return null;
   const production = work.produced_by || {};
   const parts = [production, ...(production.part || [])];
   return {
     id: work.id, source: 'rijks',
-    title: work.identified_by?.find(name => name.type === 'Name')?.content,
+    title: dig((work.identified_by || []).find(name => name.type === 'Name'), 'content'),
     artist_display: [...new Set(parts.flatMap(part => part.carried_out_by || []).map(rijksLabel).filter(Boolean))].join(', '),
-    date_start: parseInt(production.timespan?.begin_of_the_begin, 10) || null,
-    date_end: parseInt(production.timespan?.end_of_the_end, 10) || null,
-    date_display: production.timespan?.identified_by?.[0]?.content,
+    date_start: parseInt(dig(production, 'timespan.begin_of_the_begin'), 10) || null,
+    date_end: parseInt(dig(production, 'timespan.end_of_the_end'), 10) || null,
+    date_display: dig(production, 'timespan.identified_by.0.content'),
     classification_title: (work.classified_as || []).map(rijksLabel).join(', '),
     place_of_origin: parts.flatMap(part => part.took_place_at || []).map(rijksLabel).join(', '),
     medium_display: (work.made_of || []).map(rijksLabel).join(', '),
@@ -30,8 +30,9 @@ function rijksArtwork(work) {
 }
 
 async function loadRijksData(onBatch = () => {}, options = {}) {
+  const selection = options.filters || {};
   const names = { painting: 'schilderij', drawing: 'tekening', print: 'prent', photograph: 'foto', sculpture: 'beeldhouwwerk' };
-  const types = options.filters?.includeUnknown ? [] : options.filters?.types || [];
+  const types = selection.includeUnknown ? [] : selection.types || [];
   const queries = types.length && types.every(type => names[type]) ? types.map(type => names[type]) : [''];
   const results = [];
   for (const type of queries) {
@@ -50,8 +51,8 @@ async function loadRijksData(onBatch = () => {}, options = {}) {
         first.forEach(id => published.add(id));
         results.push(...await loadMuseumObjects(first, async id => rijksArtwork(await museumJSON(id + '?_profile=la-framed', options)), onBatch, options));
       }
-      const next = data.next?.id;
-      url = next?.startsWith('https://data.rijksmuseum.nl/search/collection?') ? next : null;
+      const next = (data.next || {}).id;
+      url = next && next.startsWith('https://data.rijksmuseum.nl/search/collection?') ? next : null;
     }
     const sample = shuffleArray([...candidates].filter(id => !published.has(id))).slice(0, 148);
     results.push(...await loadMuseumObjects(sample, async id => rijksArtwork(await museumJSON(id + '?_profile=la-framed', options)), onBatch, options));

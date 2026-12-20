@@ -13,7 +13,7 @@ function shuffleMuseumQueue(indices) {
   if (!indices.some(index => artworks[index].museumId != null)) return shuffleArray(indices);
   const museums = {};
   indices.forEach(index => {
-    const museum = artworks[index].museumId ?? 'unknown';
+    const museum = valueOr(artworks[index].museumId, 'unknown');
     (museums[museum] || (museums[museum] = [])).push(index);
   });
   Object.keys(museums).forEach(key => { museums[key] = shuffleArray(museums[key]); });
@@ -56,9 +56,9 @@ function buildRandomizedOrder(exclude = -1) {
   const queues = {};
   const last = {};
   const order = slots.map(source => {
-    if (!queues[source]?.length) {
+    if (!(queues[source] && queues[source].length)) {
       queues[source] = shuffleMuseumQueue(groups[source]);
-      const avoid = last[source] ?? exclude;
+      const avoid = valueOr(last[source], exclude);
       if (queues[source].length > 1 && queues[source][queues[source].length-1] === avoid) {
         [queues[source][0], queues[source][queues[source].length-1]] = [queues[source][queues[source].length-1], queues[source][0]];
       }

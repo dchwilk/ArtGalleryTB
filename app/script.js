@@ -163,7 +163,7 @@ async function loadAllArtworks() {
   currentIndex = 0;
   resetViewHistory();
   frame.style.display = 'none';
-  const sources = getSelectedSources().filter(source => COLLECTION_LOADERS[source]);
+  const sources = getLoadSources().filter(source => COLLECTION_LOADERS[source]);
   sources.forEach(source => { sourceStatus[source] = { state: 'loading', count: 0, error: '' }; });
   showLoading({ key: 'loading.collection' });
   updateCollectionStatus();

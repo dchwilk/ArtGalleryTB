@@ -31,11 +31,11 @@ function normalizeArtwork(raw) {
   work.id = raw.id != null ? raw.id : raw.objectID || raw.object_number || raw.imageUrl;
   work.title = raw.title || '';
   work.imageUrl = artworkImageUrl(raw);
-  work.imageWidth = Number(raw.imageWidth || raw.image_width || raw.thumbnail?.width) || null;
-  work.imageHeight = Number(raw.imageHeight || raw.image_height || raw.thumbnail?.height) || null;
-  const year = raw.date_start ?? raw.objectBeginDate ?? raw.dating?.yearEarly;
+  work.imageWidth = Number(raw.imageWidth || raw.image_width || (raw.thumbnail || {}).width) || null;
+  work.imageHeight = Number(raw.imageHeight || raw.image_height || (raw.thumbnail || {}).height) || null;
+  const year = valueOr(raw.date_start, valueOr(raw.objectBeginDate, (raw.dating || {}).yearEarly));
   work.date_start = year !== null && year !== undefined && year !== '' && Number.isFinite(Number(year)) ? Number(year) : null;
-  const end = raw.date_end ?? raw.objectEndDate ?? raw.dating?.yearLate;
+  const end = valueOr(raw.date_end, valueOr(raw.objectEndDate, (raw.dating || {}).yearLate));
   work.date_end = end !== null && end !== undefined && end !== '' && Number.isFinite(Number(end)) ? Number(end) : work.date_start;
   work.is_public_domain = raw.is_public_domain === true || raw.isPublicDomain === true || raw.public_domain === true;
   const type = [raw.classification_title, raw.objectName, ...(raw.objectTypes || [])].filter(Boolean).join(' ');
@@ -76,6 +76,12 @@ function getSelectedSources() {
   return availableSources().filter(source => document.getElementById(SOURCE_INPUTS[source]).checked);
 }
 
+// Nothing ticked means no restriction: every museum is loaded.
+function getLoadSources() {
+  const selected = getSelectedSources();
+  return selected.length ? selected : availableSources();
+}
+
 function selectedKeys(inputs) {
   return Object.keys(inputs).filter(id => document.getElementById(id).checked).map(id => inputs[id]);
 }
@@ -110,7 +116,7 @@ function matchesFilters(raw, filters) {
   const work = raw.categories ? raw : normalizeArtwork(raw);
   if (filters.types.length && !(filters.includeUnknown && !work.categories.types.length) && !filters.types.some(type => work.categories.types.indexOf(type) >= 0)) return false;
   if (filters.departments.length && !(filters.includeUnknown && !work.categories.regions.length) && !filters.departments.some(department => matchesDepartment(work, department))) return false;
-  if (filters.periods.length && !(filters.includeUnknown && work.date_start === null) && (work.date_start === null || !filters.periods.some(period => work.date_start <= period.end && (work.date_end ?? work.date_start) >= period.start))) return false;
+  if (filters.periods.length && !(filters.includeUnknown && work.date_start === null) && (work.date_start === null || !filters.periods.some(period => work.date_start <= period.end && valueOr(work.date_end, work.date_start) >= period.start))) return false;
   if (filters.properties.indexOf('publicDomain') >= 0 && !work.is_public_domain) return false;
   if (filters.properties.indexOf('withImages') >= 0 && !work.imageUrl) return false;
   const pixels = Math.max(work.imageWidth || 0, work.imageHeight || 0);
@@ -127,7 +133,6 @@ function matchesScreenRatio(width, height) {
 }
 
 function emptySelectionMessage() {
-  if (!getSelectedSources().length) return t('empty.noMuseum');
   if (!allArtworks.length) return sourceFailures.length ? t('empty.noneLoaded') : t('empty.noneFound');
   if (!activeFilters) return t('empty.noneFound');
   const hints = ['types', 'departments', 'periods'].filter(key => activeFilters[key].length).map(key => {

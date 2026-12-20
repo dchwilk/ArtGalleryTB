@@ -1,6 +1,7 @@
 async function loadMETData(onBatch = () => {}, options = {}) {
+  const selection = options.filters || {};
   const names = { painting: 'Paintings', drawing: 'Drawings', print: 'Prints', photograph: 'Photographs', sculpture: 'Sculpture' };
-  const types = options.filters?.includeUnknown ? [] : options.filters?.types || [];
+  const types = selection.includeUnknown ? [] : selection.types || [];
   const media = types.length && types.every(type => names[type]) ? types.map(type => names[type]).join('|') : '';
   const params = new URLSearchParams({ hasImages: 'true', q: '*', limit: '40' });
   if (media) params.set('medium', media);

@@ -162,7 +162,8 @@ test('Touch Events fallback works without Pointer Events',async({page})=>{
 });
 
 test('touch can open the menu even when no artwork is available',async({page})=>{
-  await page.evaluate(()=>{document.getElementById('sourceAIC').checked=false;return loadAllArtworks()});
+  // Nothing selected loads every museum: here none of them delivers a work.
+  await page.evaluate(()=>{Object.keys(COLLECTION_LOADERS).forEach(key=>{COLLECTION_LOADERS[key]=async()=>[]});document.getElementById('sourceAIC').checked=false;return loadAllArtworks()});
   await expect(page.locator('#frame')).toBeHidden();
   await page.touchscreen.tap(195,300);
   await expect(page.locator('#menuOverlay')).toBeVisible();

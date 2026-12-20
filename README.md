@@ -37,6 +37,21 @@ TizenBrew loads GitHub modules through jsDelivr, which caches the files. A new v
 
 If you want a specific release, add the module with its tag, for example `dchwilk/ArtGalleryTB@v0.5.2`. The tag has to exist in this repository. An exact commit ID works as well. The version you are running is shown in the menu bar. After changing the module, close TizenBrew and start it again.
 
+### As a TV app instead
+
+Each release also has a TV app attached: `ArtGalleryTB-<version>.wgt`. It starts without TizenBrew and has the app files on the TV, so jsDelivr's cache plays no part. The file is unsigned. Sign and install it with your own Samsung certificate, for example with Apps2Samsung or Tizen Studio.
+
+## The Frame with Vetro
+
+On a Samsung TV with [Vetro](https://github.com/andrearicci93/vetro), the Shard `artgallerytb-<version>.vplugin` from the release adds what a normal app can't do:
+
+- The gallery shows up instead of Samsung's Art Mode.
+- The power key in the gallery turns the TV off.
+- The screen turns off when nobody is in the room, with any motion sensor that reaches an MQTT broker, and at night.
+- Over MQTT every setting can be read and changed, including brightness, mat color, frame style and museums. Next picture, picture info and turning the TV off work as commands, and the picture on screen is published with its details. Home Assistant finds everything on its own.
+
+Install it in the Vetro dashboard under **Vetro Shards**, **Install from a file**, and switch it on. The gallery then shows a section for The Frame in its settings. The broker is set on the Shard's page in the dashboard. Topics and settings are listed in the [Shard's README](vetro/artgallerytb/README.md). The gallery works the same without the Shard.
+
 ## Choosing artwork
 
 Press **Back** on the remote to open the menu. The tabs on the left let you pick museums, kinds of art, a time period and a region of origin. Within one tab, every ticked option is included. Across tabs, a work has to match all of them. A tab where nothing is ticked doesn't restrict anything.
