@@ -1,5 +1,5 @@
 // Bootstrap runs last, after DOM references and every feature are available.
-const APP_VERSION = '0.6.0-beta.1';
+const APP_VERSION = '0.6.0-beta.2';
 initCheckboxControls();
 initSettings();
 applyLanguage();

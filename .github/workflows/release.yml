@@ -1,6 +1,8 @@
 name: Release files
 
-# A pushed version tag gets the TV app (.wgt) and the Vetro Shard (.vplugin) attached to its release.
+# A pushed version tag gets the TV app (.wgt), the Android app (.apk) and the Vetro Shard (.vplugin)
+# attached to its release. The runner has the Android SDK and a JDK. A secret ANDROID_KEYSTORE (base64)
+# with ANDROID_KEYSTORE_PASSWORD signs the APK; without them the test key in android/ is used.
 # Tags with a suffix such as v0.6.0-beta.1 become pre-releases.
 on:
   push:
@@ -23,6 +25,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
       - run: node scripts/build-release.cjs
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/')
         env:

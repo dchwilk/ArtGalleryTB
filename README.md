@@ -41,6 +41,12 @@ If you want a specific release, add the module with its tag, for example `dchwil
 
 Each release also has a TV app attached: `ArtGalleryTB-<version>.wgt`. It starts without TizenBrew and has the app files on the TV, so jsDelivr's cache plays no part. The file is unsigned. Sign and install it with your own Samsung certificate, for example with Apps2Samsung or Tizen Studio.
 
+## Android TV, Fire TV, phones and tablets
+
+Each release also has an Android app attached: `ArtGalleryTB-<version>.apk`. It runs on Android TV, Fire TV and on phones and tablets from Android 5 on, and appears on the TV home screen like other apps. The screen stays on while the gallery runs.
+
+To install it on a Fire TV, turn on **Apps from Unknown Sources** in the developer options, then load the APK with an app such as Downloader, or with `adb install` from a computer. On other Android devices, open the downloaded file and allow the installation.
+
 ## The Frame with Vetro
 
 On a Samsung TV with [Vetro](https://github.com/andrearicci93/vetro), the Shard `artgallerytb-<version>.vplugin` from the release adds what a normal app can't do:
@@ -111,11 +117,11 @@ During the slideshow:
 | Down | Hide the artwork information |
 | OK | Change the frame style |
 | Green, Play or Play/Pause | Change the mat color |
-| Yellow or Channel Up | Show each image 15 seconds longer |
-| Blue or Channel Down | Show each image 15 seconds shorter |
+| Yellow, Channel Up or Rewind | Show each image 15 seconds longer |
+| Blue, Channel Down or Fast Forward | Show each image 15 seconds shorter |
 | Back or Red | Open or close the menu |
 
-In the menu, the arrow buttons move between items and OK selects. If your remote has no color buttons, the same actions are available as buttons under **Settings**.
+In the menu, the arrow buttons move between items and OK selects. If your remote has no color buttons, the same actions are available as buttons under **Settings**. On Android TV and Fire TV, Back and the menu button open and close the menu. Holding Back for five seconds closes the app.
 
 On a computer, the arrow keys and Enter work the same way. **M** or **Esc** opens the menu, **G** changes the mat color and **N** shuffles.
 

@@ -1,18 +1,19 @@
 // One owner for remote/keyboard events. Menu focus belongs to menu.js.
 const KEY_CODES = {
   13: 'ok', 27: 'menu', 32: 'color', 37: 'left', 38: 'up', 39: 'right', 40: 'down',
-  65: 'slower', 66: 'slower', 68: 'faster', 71: 'color', 77: 'menu',
-  78: 'shuffle', 82: 'menu', 89: 'faster',
-  403: 'menu', 404: 'color', 405: 'faster', 406: 'slower',
-  415: 'color', 427: 'faster', 428: 'slower', 10009: 'menu', 10252: 'color'
+  65: 'shorter', 66: 'shorter', 68: 'longer', 71: 'color', 77: 'menu',
+  78: 'shuffle', 82: 'menu', 89: 'longer',
+  403: 'menu', 404: 'color', 405: 'longer', 406: 'shorter',
+  415: 'color', 427: 'longer', 428: 'shorter', 10009: 'menu', 10252: 'color'
 };
 const KEY_NAMES = {
   Enter: 'ok', Escape: 'menu', BrowserBack: 'menu', Back: 'menu', GoBack: 'menu',
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
-  ColorF0Red: 'menu', ColorF1Green: 'color', ColorF2Yellow: 'faster', ColorF3Blue: 'slower',
-  MediaPlay: 'color', MediaPlayPause: 'color', ChannelUp: 'faster', ChannelDown: 'slower',
-  ' ': 'color', a: 'slower', b: 'slower', d: 'faster', g: 'color', m: 'menu',
-  n: 'shuffle', r: 'menu', y: 'faster'
+  ColorF0Red: 'menu', ColorF1Green: 'color', ColorF2Yellow: 'longer', ColorF3Blue: 'shorter',
+  MediaPlay: 'color', MediaPlayPause: 'color', ChannelUp: 'longer', ChannelDown: 'shorter',
+  MediaFastForward: 'shorter', MediaRewind: 'longer',
+  ' ': 'color', a: 'shorter', b: 'shorter', d: 'longer', g: 'color', m: 'menu',
+  n: 'shuffle', r: 'menu', y: 'longer'
 };
 let navigationInitialized = false;
 let infoHoldStart = null;
@@ -41,7 +42,7 @@ function handleAllNavigation(event) {
   if (!action) return; // Leave unrelated keys, including volume, to the platform.
   event.preventDefault();
   event.stopImmediatePropagation();
-  if (event.repeat && ['left', 'right', 'up', 'down', 'faster', 'slower'].indexOf(action) === -1) return;
+  if (event.repeat && ['left', 'right', 'up', 'down', 'longer', 'shorter'].indexOf(action) === -1) return;
   if (isMenuOpen()) {
     infoHoldStart = null;
     handleMenuNavigation(action);
@@ -60,8 +61,8 @@ function handleAllNavigation(event) {
     case 'color':
       changeMatColor();
       break;
-    case 'faster': changeSlideTime(15); break;
-    case 'slower': changeSlideTime(-15); break;
+    case 'longer': changeSlideTime(15); break;
+    case 'shorter': changeSlideTime(-15); break;
     case 'menu': infoHoldStart = null; toggleMenu(); break;
     case 'ok':
       changeFrameStyle();

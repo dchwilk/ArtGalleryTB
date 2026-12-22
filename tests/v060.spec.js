@@ -80,6 +80,39 @@ test('every list ends with Select all and Select none, reachable with the remote
   await expect(page.locator('#sourcesSelectNone')).toHaveText('Select none');
 });
 
+test('fast forward and rewind on Fire TV remotes change how long each picture stays', async ({ page }) => {
+  await openGallery(page);
+  await page.goto(url());
+  await expect(page.locator('#frame')).toBeVisible();
+  // Playwright has no such keys; the Fire TV WebView sends them with these key codes.
+  const press = (key, keyCode) => page.evaluate(([key, keyCode]) => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key, keyCode, bubbles: true }));
+  }, [key, keyCode]);
+  const before = await page.evaluate(() => timer);
+  await press('MediaFastForward', 228);
+  expect(await page.evaluate(() => timer)).toBe(before - 15);
+  await press('MediaRewind', 227);
+  await press('MediaRewind', 227);
+  expect(await page.evaluate(() => timer)).toBe(before + 15);
+});
+
+test('the Android app opens the gallery and shows up on TV home screens', ({}, info) => {
+  test.skip(info.project.name !== 'tv-1080p', 'checked once');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const manifest = fs.readFileSync(path.join(root, 'android/AndroidManifest.xml'), 'utf8');
+  expect(manifest).toContain('android.intent.category.LEANBACK_LAUNCHER');
+  expect(manifest).toContain('android:banner="@drawable/banner"');
+  const activity = fs.readFileSync(path.join(root, 'android/src/io/github/dchwilk/artgallerytb/MainActivity.java'), 'utf8');
+  expect(activity).toContain('"/app/index.html"');
+  expect(activity).not.toMatch(/setWebContentsDebuggingEnabled/);
+  // On TVs the app replaces this viewport with the real screen width.
+  const viewport = /VIEWPORT = "([^"]+)"/.exec(activity)[1];
+  expect(fs.readFileSync(path.join(root, 'app/index.html'), 'utf8')).toContain('content="' + viewport + ',');
+});
+
 test('without the Shard the Frame settings stay hidden', async ({ page }) => {
   await openGallery(page);
   await page.route('http://127.0.0.1:8738/**', r => r.abort());

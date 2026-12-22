@@ -1,9 +1,15 @@
 // Builds the release files into build/:
 //   ArtGalleryTB-<version>.wgt          the TV app (unsigned; Apps2Samsung or Tizen Studio sign it for the TV)
 //   artgallerytb-<version>.vplugin      the Vetro Shard, as Vetro's "Install from a file" reads it
+//   ArtGalleryTB-<version>.apk          the Android app for Android TV, Fire TV, phones and tablets
 // Usage: node scripts/build-release.cjs [--check]
+// The APK needs the Android SDK (ANDROID_HOME) and a JDK. Without them it is skipped, except on CI.
+// It is signed with ANDROID_KEYSTORE (base64) and ANDROID_KEYSTORE_PASSWORD if set,
+// otherwise with the test key in android/, which anyone can use: fine for testing, not for a store.
 'use strict';
 const fs = require('node:fs');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
@@ -106,6 +112,76 @@ for (const [name, text] of Object.entries(shardFiles)) {
 }
 const vplugin = JSON.stringify({ format: 'vetro-plugin', version: 1, manifest, files: shardFiles }) + '\n';
 
+// ---- Android app: aapt2, javac, d8, zipalign and apksigner from the SDK ---------------------------
+
+// 0.6.0-beta.1 becomes 60001 and 0.6.0 becomes 60099, so a final release replaces its betas.
+function androidVersionCode(version) {
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:-[a-z]+\.(\d+))?$/.exec(version);
+  if (!m) return 0;
+  return ((+m[1] * 100 + +m[2]) * 100 + +m[3]) * 100 + (m[4] ? Math.min(+m[4], 98) : 99);
+}
+if (!androidVersionCode(pkg.version)) errors.push('package.json version cannot become an Android version code');
+
+function newestDir(dir, pattern) {
+  if (!fs.existsSync(dir)) return null;
+  const names = fs.readdirSync(dir).filter(name => pattern.test(name))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  return names.length ? path.join(dir, names[names.length - 1]) : null;
+}
+
+function buildApk() {
+  const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+  const tools = sdk && newestDir(path.join(sdk, 'build-tools'), /^\d+\.\d+\.\d+$/);
+  const platform = sdk && newestDir(path.join(sdk, 'platforms'), /^android-\d+$/);
+  if (!tools || !platform) return null;
+  const exe = name => {
+    const base = path.join(tools, name);
+    if (process.platform !== 'win32') return base;
+    return [base + '.exe', base + '.bat'].find(file => fs.existsSync(file));
+  };
+  const run = (file, args) => execFileSync(file, args, { stdio: ['ignore', 'pipe', 'inherit'], shell: /\.bat$/.test(file) });
+  const androidJar = path.join(platform, 'android.jar');
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'artgallerytb-apk-'));
+  try {
+    const dir = name => { const d = path.join(work, name); fs.mkdirSync(d, { recursive: true }); return d; };
+    const assets = dir('assets'), gen = dir('gen'), classes = dir('classes'), dex = dir('dex');
+    fs.cpSync(path.join(root, 'app'), path.join(assets, 'app'), { recursive: true });
+
+    const compiled = path.join(work, 'res.zip');
+    run(exe('aapt2'), ['compile', '--dir', path.join(root, 'android/res'), '-o', compiled]);
+    const unaligned = path.join(work, 'unaligned.apk');
+    run(exe('aapt2'), ['link', '-o', unaligned, '-I', androidJar, '--manifest', path.join(root, 'android/AndroidManifest.xml'),
+      '--java', gen, '--min-sdk-version', '21', '--target-sdk-version', '34',
+      '--version-code', String(androidVersionCode(pkg.version)), '--version-name', pkg.version, compiled]);
+
+    const sources = [...filesIn(path.join(root, 'android/src'), ''), ...filesIn(gen, '')]
+      .map(file => file.name).filter(name => name.endsWith('.java'))
+      .map(name => fs.existsSync(path.join(root, 'android/src', name)) ? path.join(root, 'android/src', name) : path.join(gen, name));
+    run('javac', ['-source', '8', '-target', '8', '-g', '-nowarn', '-Xlint:-options', '-bootclasspath', androidJar, '-d', classes, ...sources]);
+    const classesJar = path.join(work, 'classes.jar');
+    run('jar', ['-cf', classesJar, '-C', classes, '.']);
+    run(exe('d8'), ['--release', '--min-api', '21', '--lib', androidJar, '--output', dex, classesJar]);
+    // jar adds the code and the gallery (aapt2 -A would write backslashes into the paths on Windows).
+    // The dex file stays uncompressed (-0). Then everything is aligned and signed.
+    run('jar', ['-u0Mf', unaligned, '-C', dex, 'classes.dex']);
+    run('jar', ['-uMf', unaligned, '-C', work, 'assets']);
+    const aligned = path.join(work, 'aligned.apk');
+    run(exe('zipalign'), ['-p', '-f', '4', unaligned, aligned]);
+
+    let keystore = path.join(root, 'android/test-key.jks'), password = 'artgallerytb';
+    if (process.env.ANDROID_KEYSTORE) {
+      keystore = path.join(work, 'release.jks');
+      fs.writeFileSync(keystore, Buffer.from(process.env.ANDROID_KEYSTORE, 'base64'));
+      password = process.env.ANDROID_KEYSTORE_PASSWORD || '';
+    }
+    const signed = path.join(work, 'signed.apk');
+    run(exe('apksigner'), ['sign', '--ks', keystore, '--ks-pass', 'pass:' + password, '--out', signed, aligned]);
+    return fs.readFileSync(signed);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
 if (errors.length) {
   console.error(errors.map(e => '  ' + e).join('\n'));
   process.exit(1);
@@ -118,3 +194,14 @@ fs.writeFileSync(path.join(out, wgtName), wgt);
 fs.writeFileSync(path.join(out, shardName), vplugin);
 console.log('build/' + wgtName + ' (' + Math.round(wgt.length / 1024) + ' KB)');
 console.log('build/' + shardName + ' (' + Math.round(vplugin.length / 1024) + ' KB)');
+const apk = buildApk();
+if (apk) {
+  const apkName = 'ArtGalleryTB-' + pkg.version + '.apk';
+  fs.writeFileSync(path.join(out, apkName), apk);
+  console.log('build/' + apkName + ' (' + Math.round(apk.length / 1024) + ' KB)');
+} else if (process.env.CI) {
+  console.error('  The Android SDK was not found (ANDROID_HOME)');
+  process.exit(1);
+} else {
+  console.log('The Android SDK was not found (ANDROID_HOME): the APK is skipped');
+}
